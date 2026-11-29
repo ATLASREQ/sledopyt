@@ -495,8 +495,8 @@ function toast(kind,ico,title,msg,act,fn,ttl){
 /* ============ ПОДЛОЖКА ============ */
 const BBOX={s:55.7885,w:37.7875,n:55.8145,e:37.8145};
 const PAL={
-  night:{bg:'#071426',bld:'#1d5478',edge:'#4aa3cf',zone:'#3fc1ff',op:.4,bri:.6},
-  day:{bg:'#e7e1d0',bld:'#b9cbdd',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
+  night:{bg:'#071426',bld:'#1d5478',zone:'#3fc1ff',op:.4,bri:.6},
+  day:{bg:'#e7e1d0',bld:'#b9cbdd',zone:'#1f5fe0',op:.9,bri:1}
 };
 const pal=()=>S.st.night?PAL.night:PAL.day;
 const PROVIDERS=[
@@ -524,8 +524,7 @@ function applyBasePaint(){
     map.setPaintProperty('base','raster-opacity',P.op);
     map.setPaintProperty('base','raster-brightness-max',P.bri);
     if(map.getLayer('bld-x'))map.setPaintProperty('bld-x','fill-extrusion-color',P.bld);
-    if(map.getLayer('bld-f'))map.setPaintProperty('bld-f','fill-color',P.bld);
-    if(map.getLayer('bld-e'))map.setPaintProperty('bld-e','line-color',P.edge);
+    if(map.getLayer('bld-f')){map.setPaintProperty('bld-f','fill-color',P.bld);map.setPaintProperty('bld-f','fill-outline-color','transparent');}
   }catch(e){}
 }
 function pitchCap(){const z=map?map.getZoom():15;
@@ -640,18 +639,13 @@ function ensureBuildingLayers(){
   if(!map.getLayer('bld-f')){
     map.addLayer({id:'bld-f',type:'fill',source:'bld',minzoom:13.3,
       layout:{visibility:S.st.d3?'none':'visible'},
-      paint:{'fill-color':P.bld,'fill-opacity':fade2d}},before);
+      paint:{'fill-color':P.bld,'fill-opacity':fade2d,'fill-outline-color':'transparent'}},before);
   }
   if(!map.getLayer('bld-x')){
     map.addLayer({id:'bld-x',type:'fill-extrusion',source:'bld',minzoom:14.1,
       layout:{visibility:S.st.d3?'visible':'none'},
       paint:{'fill-extrusion-color':P.bld,'fill-extrusion-height':height3d,'fill-extrusion-base':0,
         'fill-extrusion-opacity':fade3d,'fill-extrusion-vertical-gradient':false}},before);
-  }
-  if(!map.getLayer('bld-e')){
-    map.addLayer({id:'bld-e',type:'line',source:'bld',minzoom:14.2,
-      layout:{visibility:S.st.d3?'none':'visible'},
-      paint:{'line-color':P.edge,'line-width':.7,'line-opacity':['interpolate',['linear'],['zoom'],14.2,0,15.2,.21]}},before);
   }
   bldCount=bldStore.size;
   if(bldCount)$('bldStatus').textContent=bldCount+' домов · вся Москва';
@@ -728,7 +722,7 @@ function set3d(on){
   $('tgl3d').setAttribute('aria-pressed',on);$('fab3d').classList.toggle('on',on);
   if(map&&styleReady){
     const v=(id,val)=>{try{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',val);}catch(e){}};
-    v('bld-x',on?'visible':'none');v('bld-f',on?'none':'visible');v('bld-e',on?'none':'visible');
+    v('bld-x',on?'visible':'none');v('bld-f',on?'none':'visible');
     map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
   }
 }
