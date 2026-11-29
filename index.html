@@ -51,7 +51,9 @@ input,select,textarea{font-family:var(--fb);color:var(--ink)}
 }
 #map{position:absolute;inset:0;z-index:1}
 .maplibregl-map{font-family:var(--fb)}
-.maplibregl-canvas{outline:none}
+.maplibregl-canvas{outline:none;z-index:1}
+#city{z-index:2}
+.maplibregl-marker{z-index:3!important}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
 #sky{position:absolute;left:0;right:0;top:0;height:34%;z-index:2;pointer-events:none;opacity:0;transition:opacity .4s;
   background:linear-gradient(180deg,#050a14 4%,rgba(9,22,42,.86) 42%,rgba(20,52,86,.22) 78%,transparent)}
@@ -484,24 +486,18 @@ function toast(kind,ico,title,msg,act,fn,ttl){
 
 /* ============ ПОДЛОЖКА ============ */
 const BBOX={s:55.7895,w:37.7925,n:55.8145,e:37.8115};
-const BLD_MINF=13.5;
 const PAL={
-  night:{bg:'#071426',bld:'#2a6b96',shadow:'#040d18',edge:'#54b4e0',zone:'#3fc1ff',op:.4,bri:.6},
-  day:{bg:'#e7e1d0',bld:'#cfdcea',shadow:'#93a3b4',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
+  night:{bg:'#071426',shadow:'#02070d',side:'#123c58',top:'#2a6b96',edge:'#54b4e0',zone:'#3fc1ff',op:.4,bri:.6},
+  day:{bg:'#e7e1d0',shadow:'#8a97a8',side:'#aebfd0',top:'#e2ecf5',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
 };
 const pal=()=>S.st.night?PAL.night:PAL.day;
-function shade(hex,amt){
-  const n=parseInt(hex.slice(1),16);
-  const r=clamp((n>>16)+amt,0,255),g=clamp((n>>8&255)+amt,0,255),b=clamp((n&255)+amt,0,255);
-  return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
-}
 const PROVIDERS=[
   {id:'esri',probe:'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/12/1279/2478',
    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],max:16},
   {id:'osm',probe:'https://tile.openstreetmap.org/12/2478/1279.png',
    tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],max:19}
 ];
-let map=null,provider=PROVIDERS[0],styleReady=false,bldCount=0,lastCity=null,bldMode='none';
+let map=null,provider=PROVIDERS[0],styleReady=false;
 function probe(url,ms){return new Promise(res=>{const img=new Image();let done=false;
   const t=setTimeout(()=>{if(!done){done=true;img.src='';res(false);}},ms||4500);
   img.onload=()=>{if(!done){done=true;clearTimeout(t);res(true);}};
@@ -512,18 +508,12 @@ function baseStyle(p){const P=pal();
   return {version:8,sources:{base:{type:'raster',tileSize:256,tiles:p.tiles,maxzoom:p.max}},
     layers:[{id:'bg',type:'background',paint:{'background-color':P.bg}},
       {id:'base',type:'raster',source:'base',paint:{'raster-opacity':P.op,'raster-saturation':-1,'raster-contrast':.12,'raster-brightness-max':P.bri}}]};}
-const BLD_IDS=['bsh0','bsh1','bsh2','btop0','btop1','btop2','bld-e'];
 function applyBasePaint(){
   if(!map||!styleReady)return;const P=pal();
   try{
     map.setPaintProperty('bg','background-color',P.bg);
     map.setPaintProperty('base','raster-opacity',P.op);
     map.setPaintProperty('base','raster-brightness-max',P.bri);
-    for(let i=0;i<3;i++){
-      if(map.getLayer('bsh'+i))map.setPaintProperty('bsh'+i,'fill-color',P.shadow);
-      if(map.getLayer('btop'+i))map.setPaintProperty('btop'+i,'fill-color',shade(P.bld,(i-1)*16));
-    }
-    if(map.getLayer('bld-e'))map.setPaintProperty('bld-e','line-color',P.edge);
   }catch(e){}
 }
 function pitchCap(){const z=map?map.getZoom():15;
@@ -538,6 +528,7 @@ function tiltLight(){
   if(off!==lastOff){$('fabNorth').classList.toggle('off-north',off);lastOff=off;}
   const t=map.getPitch()>12?'1':'0';
   if(t!==lastTilt){document.documentElement.dataset.tilt=t;lastTilt=t;}
+  cityDirty=true;startCity();
 }
 function tiltHeavy(){
   if(!map)return;
@@ -557,8 +548,8 @@ function goTo(lat,lng,zoom){
   else map.flyTo(Object.assign({duration:650,essential:true},opt));
 }
 
-/* ============ КВАРТАЛЫ ============ */
-const CITY_KEY='sledopyt_bld_v9';
+/* ============ ДАННЫЕ КВАРТАЛОВ ============ */
+const CITY_KEY='sledopyt_bld_v10';
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function stylizedCity(){
   const rnd=mulberry(20261130);
@@ -681,54 +672,86 @@ function race(plan,ms){
     });
   });
 }
-function geoFrom(c){
-  const feats=new Array(c.r.length);
-  for(let i=0;i<c.r.length;i++){
-    const f=c.r[i],n=f.length/2,coords=new Array(n);
-    for(let m=0;m<n;m++)coords[m]=[f[m*2],f[m*2+1]];
-    feats[i]={type:'Feature',properties:{h:c.h[i]||14},geometry:{type:'Polygon',coordinates:[coords]}};
-  }
-  return {type:'FeatureCollection',features:feats};
+
+/* ============ СВОЙ CANVAS-РЕНДЕР КВАРТАЛОВ ============ */
+let cityCv=null,cityCtx=null,cityData=null,cityDirty=true,cityRaf=null,cityAttached=false;
+function attachCity(){
+  if(cityAttached||!map)return;
+  cityAttached=true;
+  cityCv=document.createElement('canvas');
+  cityCv.id='city';
+  cityCv.style.cssText='position:absolute;inset:0;pointer-events:none';
+  map.getCanvasContainer().appendChild(cityCv);
+  cityCtx=cityCv.getContext('2d');
+  sizeCity();
+  ['move','zoom','rotate','pitch','resize'].forEach(ev=>map.on(ev,()=>{cityDirty=true;startCity();}));
+  cityDirty=true;startCity();
 }
-/* Дома рисуются только базовыми fill/line слоями: крыша + объёмная тень со
-   смещением в пикселях, разбитая на 3 класса этажности. Работает везде. */
-function mountBuildings(c){
-  if(!map||!styleReady||!c||!c.r||!c.r.length)return false;
+function sizeCity(){
+  if(!cityCv||!map)return;
+  const r=map.getCanvasContainer().getBoundingClientRect();
+  const dpr=Math.min(devicePixelRatio||1,2);
+  cityCv.width=Math.max(1,Math.round(r.width*dpr));
+  cityCv.height=Math.max(1,Math.round(r.height*dpr));
+  cityCv.style.width=r.width+'px';cityCv.style.height=r.height+'px';
+  if(cityCtx)cityCtx.setTransform(dpr,0,0,dpr,0,0);
+}
+function startCity(){if(cityRaf===null)cityRaf=requestAnimationFrame(drawCity);}
+function drawCity(){
+  cityRaf=null;
+  if(!cityCtx||!map)return;
+  const w=cityCv.clientWidth,h=cityCv.clientHeight;
+  cityCtx.clearRect(0,0,w,h);
+  if(!cityData||!cityData.r.length)return;
+  const z=map.getZoom();
+  if(z<13.4)return;
   const P=pal();
-  try{
-    BLD_IDS.concat(['bld-x','bld-f']).forEach(id=>{if(map.getLayer(id))map.removeLayer(id);});
-    if(map.getSource('bld'))map.removeSource('bld');
-    map.addSource('bld',{type:'geojson',data:geoFrom(c)});
-    const before=map.getLayer('zone-fill')?'zone-fill':undefined;
-    const TR=[[2,3],[4,5],[7,9]];
-    const CLS=[[0,20],[20,35],[35,999]];
-    for(let i=0;i<3;i++){
-      map.addLayer({id:'bsh'+i,type:'fill',source:'bld',
-        filter:['all',['>=','h',CLS[i][0]],['<','h',CLS[i][1]]],
-        layout:{visibility:S.st.d3?'visible':'none'},
-        paint:{'fill-color':P.shadow,'fill-opacity':.92,'fill-translate':TR[i],'fill-translate-anchor':'viewport'}},before);
+  const pitch=map.getPitch()*Math.PI/180;
+  const vertK=Math.pow(2,z-17)*0.5*(S.st.d3?(pitch*0.9+0.22):0);
+  const items=[];
+  for(let i=0;i<cityData.r.length;i++){
+    const f=cityData.r[i],n=f.length/2;
+    const px=new Array(n),py=new Array(n);
+    let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+    for(let m=0;m<n;m++){
+      const pt=map.project([f[m*2],f[m*2+1]]);
+      px[m]=pt.x;py[m]=pt.y;
+      if(pt.x<minx)minx=pt.x;if(pt.x>maxx)maxx=pt.x;
+      if(pt.y<miny)miny=pt.y;if(pt.y>maxy)maxy=pt.y;
     }
-    for(let i=0;i<3;i++){
-      map.addLayer({id:'btop'+i,type:'fill',source:'bld',
-        filter:['all',['>=','h',CLS[i][0]],['<','h',CLS[i][1]]],
-        paint:{'fill-color':shade(P.bld,(i-1)*16),'fill-opacity':1}},before);
-    }
-    map.addLayer({id:'bld-e',type:'line',source:'bld',
-      paint:{'line-color':P.edge,'line-width':.8,'line-opacity':.95}},before);
-    BLD_IDS.forEach(id=>{try{map.setLayerZoomRange(id,BLD_MINF,24);}catch(e){}});
-  }catch(e){
-    $('bldStatus').textContent='слои не встали: '+(e&&e.message?e.message:'?');
-    return false;
+    if(maxx<-40||minx>w+40||maxy<-60||miny>h+60)continue;
+    items.push({px:px,py:py,cy:maxy,hgt:cityData.h[i]||14});
   }
-  lastCity=c;bldCount=c.r.length;
-  try{map.triggerRepaint();}catch(e){}
+  items.sort((a,b)=>a.cy-b.cy);
+  const c=cityCtx;
+  c.lineJoin='round';
+  for(let t=0;t<items.length;t++){
+    const it=items[t];
+    const vert=it.hgt*vertK;
+    c.beginPath();
+    for(let m=0;m<it.px.length;m++){const X=it.px[m]+4,Y=it.py[m]+5;m?c.lineTo(X,Y):c.moveTo(X,Y);}
+    c.closePath();c.globalAlpha=.8;c.fillStyle=P.shadow;c.fill();
+    c.beginPath();
+    for(let m=0;m<it.px.length;m++){m?c.lineTo(it.px[m],it.py[m]):c.moveTo(it.px[m],it.py[m]);}
+    c.closePath();c.globalAlpha=1;c.fillStyle=P.side;c.fill();
+    if(vert>0.7){
+      c.beginPath();
+      for(let m=0;m<it.px.length;m++){const X=it.px[m],Y=it.py[m]-vert;m?c.lineTo(X,Y):c.moveTo(X,Y);}
+      c.closePath();
+    }
+    c.fillStyle=P.top;c.fill();
+    c.strokeStyle=P.edge;c.lineWidth=.8;c.globalAlpha=.85;c.stroke();c.globalAlpha=1;
+  }
+}
+function mountCity(c,label){
+  if(!c||!c.r||!c.r.length)return false;
+  cityData=c;
+  $('bldStatus').textContent=label+' · '+c.r.length+' домов';
+  cityDirty=true;startCity();
   return true;
 }
-function showStylized(){
-  if(mountBuildings(stylizedCity())){bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+bldCount+' домов';}
-}
+function showStylized(){mountCity(stylizedCity(),'встроенная застройка');}
 async function tryRealBuildings(silent){
-  if(!map||!styleReady)return false;
   const plans=[
     [{u:MIRRORS[0],p:1},{u:MIRRORS[1],p:1}],
     [{u:MIRRORS[2],p:1},{u:MIRRORS[3],p:1}],
@@ -737,27 +760,22 @@ async function tryRealBuildings(silent){
   for(const plan of plans){
     try{
       const c=await race(plan,16000);
-      if(mountBuildings(c)){
-        bldMode='real';
-        $('bldStatus').textContent='настоящие контуры · '+bldCount+' домов';
+      if(mountCity(c,'настоящие контуры')){
         setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<1800000)localStorage.setItem(CITY_KEY,s);}catch(e){}},900);
-        if(!silent)toast('ok','🏙','Настоящие контуры',bldCount+' домов из OpenStreetMap.');
+        if(!silent)toast('ok','🏙','Настоящие контуры',c.r.length+' домов из OpenStreetMap.');
         return true;
       }
     }catch(e){}
   }
   return false;
 }
-async function initBuildings(force){
-  if(!map||!styleReady)return;
-  if(!force){
-    try{const raw=localStorage.getItem(CITY_KEY);
-      if(raw){const c=JSON.parse(raw);
-        if(c&&c.r&&c.r.length&&mountBuildings(c)){bldMode='real';$('bldStatus').textContent='настоящие контуры · '+bldCount+' домов';return;}}}catch(e){}
-  }
+async function initBuildings(){
+  attachCity();
+  try{const raw=localStorage.getItem(CITY_KEY);
+    if(raw){const c=JSON.parse(raw);
+      if(c&&c.r&&c.r.length&&mountCity(c,'настоящие контуры')){tryRealBuildings(true);return;}}}catch(e){}
   showStylized();
-  const ok=await tryRealBuildings(true);
-  if(!ok&&bldMode==='stylized')$('bldStatus').textContent='встроенная застройка · '+bldCount+' домов';
+  tryRealBuildings(true);
 }
 
 /* ============ ОВЕРЛЕИ ============ */
@@ -778,10 +796,8 @@ function setupOverlays(){
 function set3d(on){
   S.st.d3=on;save();
   $('tgl3d').setAttribute('aria-pressed',on);$('fab3d').classList.toggle('on',on);
-  if(map&&styleReady){
-    for(let i=0;i<3;i++){try{if(map.getLayer('bsh'+i))map.setLayoutProperty('bsh'+i,'visibility',on?'visible':'none');}catch(e){}}
-    map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
-  }
+  if(map)map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
+  cityDirty=true;startCity();
 }
 
 /* ============ ИГРОК ============ */
@@ -1117,7 +1133,8 @@ $('soundTgl').onclick=()=>{SND.click();setSound(!S.st.sound);};
 $('themeTgl').onclick=()=>{SND.click();S.st.night=!S.st.night;
   document.documentElement.dataset.theme=S.st.night?'night':'day';
   document.querySelector('meta[name=theme-color]').setAttribute('content',S.st.night?'#050a14':'#e7e1d0');
-  $('themeTgl').setAttribute('aria-pressed',S.st.night);applyBasePaint();save();};
+  $('themeTgl').setAttribute('aria-pressed',S.st.night);applyBasePaint();save();
+  cityDirty=true;startCity();};
 $('tgl3d').onclick=()=>{SND.click();set3d(!S.st.d3);};
 $('fab3d').onclick=()=>{SND.click();set3d(!S.st.d3);};
 $('fabNorth').onclick=()=>{SND.click();if(map)map.easeTo({bearing:0,pitch:S.st.d3?Math.min(45,pitchCap()):0,duration:550});};
@@ -1208,16 +1225,16 @@ function boot(){
     playerMk=new maplibregl.Marker({element:pel,anchor:'center'}).setLngLat([player.lng,player.lat]).addTo(map);
     buildMarkers();styleReady=true;setupOverlays();sense();updateHUD();tiltHeavy();
     try{map.setPadding({top:0,left:0,right:0,bottom:Math.round(visibleSheet())});}catch(e){}
-    initBuildings(false);
+    initBuildings();
     const p=await pickProvider();
     if(p.id!==provider.id){provider=p;map.setStyle(baseStyle(p),{diff:false});
       map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();tiltHeavy();
-        if(lastCity)mountBuildings(lastCity);else showStylized();});}
+        cityDirty=true;startCity();});}
   });
-  setTimeout(()=>{if(map)map.resize();measure();apply(SH.pos,false);sense();updateHUD();tiltHeavy();},400);
+  setTimeout(()=>{if(map)map.resize();sizeCity();measure();apply(SH.pos,false);sense();updateHUD();tiltHeavy();},400);
   setInterval(()=>{sense();updateHUD();if(S.walk>0)save();},1200);
   setInterval(radar,220);
-  window.addEventListener('resize',()=>{sizeFx();if(map)map.resize();measure();apply(SH.pos,false);});
+  window.addEventListener('resize',()=>{sizeFx();sizeCity();if(map)map.resize();measure();apply(SH.pos,false);});
   if(!S.seen){S.seen=true;save();
     setTimeout(()=>toast('sense','🕷','Измайлово на связи','Карта свободная: отдаляй и панорамируй. GPS — кнопка справа внизу.'),1400);
     setTimeout(()=>toast('gold','🕸','Знак чутья','Появляется только в зоне сбора. Один тап — находка в журнале и досье открыто.'),5600);
