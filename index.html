@@ -366,7 +366,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <div class="card"><h3>РАДИУСЫ</h3>
           <div class="note"><b style="color:var(--cyan)">Крупный</b> — дом, парк: <b>100 м</b><br>
           <b style="color:var(--amber)">Средний</b> — панно, памятник: <b>50 м</b><br>
-          <b style="color:var(--magenta)">Малый</b> — граффити, деталь: <b>25 м</b></div>
+          <b style="color:var(--magenta)">Малый</b> — граффити, деталь: <b>25 м</b><br>
+          <span style="opacity:.8">Карта свободная: отдаляй до общего плана Москвы и панорамируй куда угодно. Объёмные дома включаются при приближении к району.</span></div>
         </div>
         <button class="btn" id="randomBtn2">🎲 Случайная цель</button>
         <button class="btn btn-danger" id="resetBtn">↺ Сбросить прогресс</button>
@@ -483,7 +484,7 @@ function toast(kind,ico,title,msg,act,fn,ttl){
 
 /* ============ ПОДЛОЖКА ============ */
 const BBOX={s:55.7915,w:37.7945,n:55.8125,e:37.8095};
-const BLD_MINZ=15.6;
+const BLD_MINZ=15.6,BLD_MINF=13;
 const PAL={
   night:{bg:'#071426',bld:'#1d5478',edge:'#4aa3cf',zone:'#3fc1ff',op:.4,bri:.6},
   day:{bg:'#e7e1d0',bld:'#b9cbdd',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
@@ -518,7 +519,7 @@ function applyBasePaint(){
   }catch(e){}
 }
 function pitchCap(){const z=map?map.getZoom():15;
-  return z>=16.6?55:z>=16?48:z>=15.4?36:z>=14.9?22:8;}
+  return z>=16.6?52:z>=16?46:z>=15.4?34:z>=14.9?20:z>=14?10:0;}
 let lastNeedle=null,lastTilt=null,lastOff=null;
 function tiltLight(){
   if(!map)return;
@@ -551,12 +552,12 @@ function goTo(lat,lng,zoom){
 /* ============ КВАРТАЛЫ ============ */
 const CITY_KEY='sledopyt_bld_v7';
 const MAX_RINGS=1500,MAX_VERTS=15000,MIN_AREA=30,DP_EPS=1.6e-5,MAX_PTS=10;
-const OPQ='[out:json][timeout:20];way["building"]('+BBOX.s+','+BBOX.w+','+BBOX.n+','+BBOX.e+');out geom;';
-const SRC=[
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=',
-  'https://overpass-api.de/api/interpreter?data=',
-  'https://overpass.private.coffee/api/interpreter?data=',
-  'https://overpass.kumi.systems/api/interpreter?data='
+const OPQ='[out:json][timeout:25];way["building"]('+BBOX.s+','+BBOX.w+','+BBOX.n+','+BBOX.e+');out geom;';
+const MIRRORS=[
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter'
 ];
 function dp(pts,eps){
   const n=pts.length;if(n<=4)return pts;
@@ -619,20 +620,23 @@ function fromOverpass(j){
   }
   return {r:r,h:h};
 }
-function raceBatch(urls,ms){
+function opReq(u,post,ms){
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),ms);
+  const opts={signal:ctrl.signal};let url=u;
+  if(post){opts.method='POST';opts.headers={'Content-Type':'application/x-www-form-urlencoded'};opts.body='data='+encodeURIComponent(OPQ);}
+  else{url=u+'?data='+encodeURIComponent(OPQ);}
+  return fetch(url,opts).then(r=>{clearTimeout(t);if(!r.ok)throw new Error('http');return r.json();},
+    e=>{clearTimeout(t);throw e;});
+}
+function race(plan,ms){
   return new Promise((resolve,reject)=>{
-    const ctrls=urls.map(()=>new AbortController());
     let settled=false,fails=0;
-    urls.forEach((u,i)=>{
-      const t=setTimeout(()=>ctrls[i].abort(),ms);
-      fetch(u+encodeURIComponent(OPQ),{signal:ctrls[i].signal})
-        .then(r=>{if(!r.ok)throw 0;return r.json();})
-        .then(j=>{
-          const c=fromOverpass(j);
-          if(!c||!c.r.length)throw 0;
-          if(!settled){settled=true;ctrls.forEach((cc,k)=>{if(k!==i)cc.abort();});clearTimeout(t);resolve(c);}
-        })
-        .catch(()=>{clearTimeout(t);if(!settled){fails++;if(fails>=urls.length)reject(new Error('all'));}});
+    plan.forEach(item=>{
+      opReq(item.u,item.p,ms).then(j=>{
+        const c=fromOverpass(j);
+        if(!c||!c.r.length)throw new Error('empty');
+        if(!settled){settled=true;resolve(c);}
+      }).catch(()=>{if(!settled){fails++;if(fails>=plan.length)reject(new Error('all'));}});
     });
   });
 }
@@ -658,13 +662,20 @@ function mountBuildings(c){
       paint:{'fill-extrusion-color':P.bld,'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,
         'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}},before);
     map.addLayer({id:'bld-e',type:'line',source:'bld',paint:{'line-color':P.edge,'line-width':.7,'line-opacity':.9}},before);
-    if(S.st.d3){map.setLayerZoomRange('bld-x',BLD_MINZ,24);map.setLayerZoomRange('bld-f',0,BLD_MINZ);}
-    else{map.setLayerZoomRange('bld-f',0,24);}
+    applyBldRanges();
   }catch(e){return false;}
   lastCity=c;bldCount=c.r.length;
   $('bldStatus').textContent=bldCount+' домов · объём с зума '+BLD_MINZ;
   return true;
 }
+function applyBldRanges(){
+  if(!map)return;
+  try{
+    if(S.st.d3){map.setLayerZoomRange('bld-x',BLD_MINZ,24);map.setLayerZoomRange('bld-f',BLD_MINF,BLD_MINZ);map.setLayerZoomRange('bld-e',BLD_MINF,BLD_MINZ);}
+    else{map.setLayerZoomRange('bld-f',BLD_MINF,24);map.setLayerZoomRange('bld-e',BLD_MINF,24);}
+  }catch(e){}
+}
+let retryScheduled=false;
 async function loadBuildings(force){
   if(!map||!styleReady)return;
   if(!force){
@@ -674,14 +685,18 @@ async function loadBuildings(force){
   }
   $('bldStatus').textContent='ищем источник кварталов…';
   $('loadTxt').textContent='Строим 3D-кварталы…';$('loadChip').classList.add('show');
-  const batches=[[SRC[0],SRC[1]],[SRC[2],SRC[3]]];
-  for(const b of batches){
+  const plans=[
+    [{u:MIRRORS[0],p:1},{u:MIRRORS[1],p:1}],
+    [{u:MIRRORS[2],p:1},{u:MIRRORS[3],p:1}],
+    [{u:MIRRORS[1],p:0},{u:MIRRORS[0],p:0}]
+  ];
+  for(const plan of plans){
     try{
-      const c=await raceBatch(b,18000);
+      const c=await race(plan,20000);
       if(mountBuildings(c)){
         $('loadChip').classList.remove('show');
         setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<1800000)localStorage.setItem(CITY_KEY,s);}catch(e){}},900);
-        toast('ok','🏙','Кварталы построены',bldCount+' домов. Объём виден при приближении.');
+        toast('ok','🏙','Кварталы построены',bldCount+' домов. Приблизься к району — и они поднимутся.');
         return;
       }
     }catch(e){}
@@ -689,6 +704,7 @@ async function loadBuildings(force){
   $('loadChip').classList.remove('show');
   if(lastCity){mountBuildings(lastCity);return;}
   $('bldStatus').textContent='дома не загрузились · нажми ↻ ниже';
+  if(!retryScheduled){retryScheduled=true;setTimeout(()=>{retryScheduled=false;if(!bldCount)loadBuildings(false);},12000);}
 }
 
 /* ============ ОВЕРЛЕИ ============ */
@@ -710,12 +726,8 @@ function set3d(on){
   S.st.d3=on;save();
   $('tgl3d').setAttribute('aria-pressed',on);$('fab3d').classList.toggle('on',on);
   if(map&&styleReady){
-    const vis=(id,val)=>{try{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',val);}catch(e){}};
-    try{
-      if(on){map.setLayerZoomRange('bld-x',BLD_MINZ,24);map.setLayerZoomRange('bld-f',0,BLD_MINZ);}
-      else{map.setLayerZoomRange('bld-f',0,24);}
-    }catch(e){}
-    vis('bld-x',on?'visible':'none');
+    applyBldRanges();
+    try{if(map.getLayer('bld-x'))map.setLayoutProperty('bld-x','visibility',on?'visible':'none');}catch(e){}
     map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
   }
 }
@@ -1066,7 +1078,7 @@ $('sensRange').addEventListener('input',e=>{S.st.sens=+e.target.value;
 $('reloadMap').onclick=async()=>{
   SND.click();$('loadChip').classList.add('show');$('loadTxt').textContent='Обновляем карту…';
   try{localStorage.removeItem(CITY_KEY);}catch(e){}
-  lastCity=null;
+  lastCity=null;bldCount=0;
   provider=await pickProvider();
   map.setStyle(baseStyle(provider),{diff:false});
   map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();tiltHeavy();loadBuildings(true);});
@@ -1127,9 +1139,8 @@ function boot(){
   $('loadChip').classList.add('show');
   try{
     map=new maplibregl.Map({container:'map',attributionControl:false,style:baseStyle(PROVIDERS[0]),
-      center:[37.8005,55.7995],zoom:16.4,pitch:S.st.d3?45:0,bearing:0,
-      maxPitch:55,minZoom:14.6,maxZoom:19,
-      maxBounds:[[37.770,55.780],[37.832,55.824]],
+      center:[37.8005,55.7995],zoom:16.2,pitch:S.st.d3?40:0,bearing:0,
+      maxPitch:52,minZoom:10,maxZoom:19,
       dragRotate:true,touchZoomRotate:true,antialias:false,refreshExpiredTiles:false});
   }catch(e){$('bootError').classList.add('show');return;}
   map.on('error',()=>{});
@@ -1157,7 +1168,7 @@ function boot(){
   setInterval(radar,220);
   window.addEventListener('resize',()=>{sizeFx();if(map)map.resize();measure();apply(SH.pos,false);});
   if(!S.seen){S.seen=true;save();
-    setTimeout(()=>toast('sense','🕷','Измайлово на связи','Включи GPS справа внизу — чутьё поведёт к находкам.'),1400);
+    setTimeout(()=>toast('sense','🕷','Измайлово на связи','Карта свободная: отдаляй и панорамируй. GPS — кнопка справа внизу.'),1400);
     setTimeout(()=>toast('gold','🕸','Знак чутья','Появляется только в зоне сбора. Один тап — находка в журнале и досье открыто.'),5600);
   }
 }
