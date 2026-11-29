@@ -41,7 +41,6 @@ input,select,textarea{font-family:var(--fb);color:var(--ink)}
 ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--red),var(--blue));border-radius:8px}
 ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--magenta),var(--cyan))}
 
-/* корпус телефона */
 #app{position:fixed;inset:0;overflow:hidden;background:var(--bg0)}
 @media(min-width:760px){
   body{display:grid;place-items:center;
@@ -60,17 +59,16 @@ input,select,textarea{font-family:var(--fb);color:var(--ink)}
 #grain{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:.045;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
 
-/* Leaflet под палитру */
 .leaflet-container{background:var(--bg1);font-family:var(--fb)}
 .leaflet-control-attribution{background:var(--surface)!important;color:var(--faint)!important;
   font-size:8.5px!important;padding:2px 6px!important;border-radius:7px 0 0 0;backdrop-filter:blur(8px);border:1px solid var(--line-soft);border-right:0;border-bottom:0}
 .leaflet-control-attribution a{color:var(--dim)!important}
+.leaflet-control-attribution svg{display:none!important}
 .leaflet-bottom.leaflet-left{bottom:var(--peek);transition:bottom .3s}
-.leaflet-tile-pane{filter:saturate(1.12) contrast(1.04)}
-html[data-theme="day"] .leaflet-tile-pane{filter:saturate(.9)}
+html[data-map="night"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.62)}
+html[data-map="day"] .leaflet-tile-pane{filter:saturate(.92)}
 .leaflet-marker-icon{background:none;border:none}
 
-/* метки */
 .pin{position:relative;display:grid;place-items:center;border-radius:50%;
   border:2.5px solid var(--bg0);box-shadow:0 4px 14px rgba(0,0,0,.55);transition:transform .2s,box-shadow .2s}
 .pin svg{width:56%;height:56%;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -89,7 +87,6 @@ html[data-theme="day"] .leaflet-tile-pane{filter:saturate(.9)}
 .plabel{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;
   font-size:9.5px;font-weight:700;color:var(--ink);text-shadow:0 1px 3px var(--bg0),0 0 6px var(--bg0);pointer-events:none}
 html[data-labels="0"] .plabel{display:none}
-/* игрок */
 .player{position:relative;width:46px;height:46px;display:grid;place-items:center}
 .player .core{width:24px;height:24px;border-radius:50%;background:var(--red);border:2.5px solid #fff;
   box-shadow:0 0 16px rgba(255,46,77,.95);display:grid;place-items:center;z-index:2}
@@ -102,7 +99,6 @@ html[data-labels="0"] .plabel{display:none}
 .player .arcs path:nth-child(2){animation-delay:.14s}.player .arcs path:nth-child(3){animation-delay:.28s}
 @keyframes arc{50%{opacity:.15}}
 
-/* шапка */
 #topbar{position:absolute;z-index:20;top:calc(var(--sat) + 8px);left:8px;right:8px;height:52px;
   display:flex;align-items:center;gap:9px;padding:0 9px;border-radius:17px;
   background:var(--surface);backdrop-filter:blur(16px);border:1px solid var(--line);
@@ -126,7 +122,6 @@ html[data-labels="0"] .plabel{display:none}
 .tbtn.off svg{stroke:var(--faint)}
 .tbtn .slash{display:none}.tbtn.off .slash{display:block;stroke:var(--red)}.tbtn.off .wv{display:none}
 
-/* плавающие кнопки */
 #fabs{position:absolute;z-index:20;right:10px;bottom:calc(var(--peek) + 14px);display:flex;flex-direction:column;gap:9px;transition:bottom .3s}
 .fab{width:46px;height:46px;border-radius:15px;background:var(--surface);backdrop-filter:blur(14px);
   border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.45);transition:.16s}
@@ -136,7 +131,6 @@ html[data-labels="0"] .plabel{display:none}
 .fab.spin svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-/* всплески */
 #burstLayer{position:absolute;inset:0;z-index:18;pointer-events:none}
 .burst{position:absolute;font-family:var(--fd);font-size:27px;color:var(--red);transform:rotate(-8deg);
   text-shadow:2px 2px 0 var(--bg0),-2px 2px 0 var(--bg0),2px -2px 0 var(--bg0),-2px -2px 0 var(--bg0);
@@ -147,14 +141,12 @@ html[data-labels="0"] .plabel{display:none}
   animation:xpf 1.3s ease-out forwards}
 @keyframes xpf{to{transform:translateY(-60px);opacity:0}}
 
-/* тест-полоса */
 #testStrip{position:absolute;z-index:21;left:8px;right:66px;bottom:calc(var(--peek) + 14px);
   display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:13px;font-size:11px;font-weight:600;
   background:linear-gradient(90deg,rgba(255,182,46,.22),var(--surface));border:1px solid var(--amber);color:var(--amber);backdrop-filter:blur(12px)}
 #testStrip.show{display:flex}
 #testStrip button{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:8px;border:1px solid var(--amber);color:var(--amber)}
 
-/* нижняя шторка */
 #sheet{position:absolute;z-index:30;left:0;right:0;bottom:0;height:88dvh;display:flex;flex-direction:column;
   background:var(--surface);backdrop-filter:blur(20px);border-top:1px solid var(--line);
   border-radius:22px 22px 0 0;box-shadow:0 -18px 50px rgba(0,0,0,.55);transform:translateY(100%);will-change:transform}
@@ -184,7 +176,6 @@ html[data-labels="0"] .plabel{display:none}
 .panel.on{display:flex;animation:fade .3s ease}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
 
-/* элементы списков */
 .search{position:relative}
 .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--faint);fill:none;stroke-width:2}
 .search input{width:100%;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg1);padding:0 12px 0 34px;font-size:13px}
@@ -209,8 +200,8 @@ html[data-labels="0"] .plabel{display:none}
 .item:not(.found) .thumb svg{filter:blur(2px) saturate(.5)}
 .item:not(.found) .thumb::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fd);font-size:21px;color:#fff;text-shadow:0 2px 8px #000}
 .imain{flex:1;min-width:0}
-.iname{font-size:12.5px;font-weight:700;line-height:1.25}
-.iaddr{font-size:10.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iname{display:block;font-size:12.5px;font-weight:700;line-height:1.25}
+.iaddr{display:block;font-size:10.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .imeta{display:flex;gap:7px;align-items:center;margin-top:5px;font-size:10px}
 .idot{display:flex;align-items:center;gap:4px;color:var(--dim)}
 .idot i{width:7px;height:7px;border-radius:50%}
@@ -228,7 +219,6 @@ html[data-labels="0"] .plabel{display:none}
 .empty{text-align:center;padding:26px 12px;color:var(--faint);font-size:12.5px;border:1px dashed var(--line);border-radius:14px;line-height:1.6}
 .empty b{display:block;font-size:24px;margin-bottom:6px}
 
-/* журнал / настройки */
 .card{background:var(--bg1);border:1px solid var(--line-soft);border-radius:15px;padding:12px}
 .card h3{font-family:var(--fd);font-size:12px;letter-spacing:.06em;margin-bottom:9px;color:var(--ink)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -262,7 +252,6 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;bac
 .btn2{display:flex;gap:8px}.btn2 .btn{flex:1}
 .note{font-size:11px;line-height:1.55;color:var(--faint);border:1px dashed var(--line);border-radius:11px;padding:9px 10px}
 
-/* карточка места / форма */
 .overlay{position:absolute;inset:0;z-index:5;background:var(--bg1);display:none;flex-direction:column;
   border-radius:0;overflow:hidden}
 .overlay.on{display:flex;animation:slideIn .3s cubic-bezier(.2,.9,.3,1)}
@@ -307,7 +296,6 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;bac
 #crosshair.show{display:block}
 #crosshair svg{width:54px;height:54px;stroke:var(--red);fill:none;stroke-width:2;filter:drop-shadow(0 0 6px rgba(255,46,77,.9))}
 
-/* тосты / уровень / ошибка */
 #toasts{position:absolute;z-index:40;left:9px;right:64px;bottom:calc(var(--peek) + 12px);display:flex;flex-direction:column;gap:7px;transition:bottom .3s}
 .toast{display:flex;gap:9px;align-items:flex-start;background:var(--surface);backdrop-filter:blur(14px);
   border:1px solid var(--line);border-left:4px solid var(--cyan);border-radius:13px;padding:9px 11px;font-size:11.5px;line-height:1.45;
@@ -389,7 +377,6 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;bac
       <button class="tab" data-tab="set">Патруль</button>
     </nav>
     <div id="sheetBody">
-      <!-- РЯДОМ -->
       <div class="panel on" id="panel-near">
         <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
           <input id="searchInput" type="search" placeholder="Поиск по названию и адресу" autocomplete="off"></div>
@@ -402,7 +389,6 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;bac
         <div class="count" id="nearCount"></div>
         <div id="nearList" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
-      <!-- ЖУРНАЛ -->
       <div class="panel" id="panel-journal">
         <div class="card"><h3>СВОДКА ПАТРУЛЯ</h3>
           <div class="stats">
@@ -417,7 +403,6 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;bac
         <div id="jList" style="display:flex;flex-direction:column;gap:8px"></div>
         <button class="btn" id="exportBtn">⬇ Выгрузить журнал (JSON)</button>
       </div>
-      <!-- ПАТРУЛЬ -->
       <div class="panel" id="panel-set">
         <div class="card"><h3>ЧУТЬЁ И КАРТА</h3>
           <div class="set"><div class="lbl"><b>GPS-патруль</b><span id="gpsStatus">выключен</span></div><button class="tgl" id="gpsTgl" aria-pressed="false"></button></div>
@@ -439,12 +424,10 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;bac
         <div class="note">Точки района — тестовый набор для проверки механик. Наполнение подключим позже: свои точки можно добавлять прямо с телефона кнопкой выше.</div>
       </div>
 
-      <!-- КАРТОЧКА -->
       <div class="overlay" id="detail">
         <div class="ohead"><button id="detailBack">←</button><b>ДОСЬЕ НАХОДКИ</b></div>
         <div class="obody" id="detailBody"></div>
       </div>
-      <!-- ФОРМА -->
       <div class="overlay" id="addForm">
         <div class="ohead"><button id="addCancel">←</button><b id="addTitle">НОВАЯ ТОЧКА</b></div>
         <div class="obody">
@@ -481,7 +464,6 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmtD=m=>m<1000?Math.round(m)+' м':(m/1000).toFixed(m<10000?2:1)+' км';
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
 
-/* ---------- размеры и категории ---------- */
 const RADI={L:100,M:50,S:25};
 const SIZE={L:{n:'Крупный',d:'дом · храм · парк',xp:100},M:{n:'Средний',d:'панно · памятник',xp:120},S:{n:'Малый',d:'граффити · табличка',xp:150}};
 const CATS={
@@ -493,7 +475,6 @@ const CATS={
 };
 const SPIDER='M12 12L5 5M12 12L3 10M12 12L4 16M12 12L7 20M12 12L19 5M12 12L21 10M12 12L20 16M12 12L17 20';
 
-/* ---------- тестовый район: Измайлово ---------- */
 const SEEDS=[
  {id:'p1',n:'Метро «Первомайская»',cat:'arch',size:'L',lat:55.79402,lng:37.79930,addr:'9-я Парковая ул., вестибюль',
   fact:'Наземный вестибюль станции открылся в 1961 году, когда Арбатско-Покровская линия дотянулась до Измайлова. До этого поезда ходили до «Измайловской», а дальше пассажиров везли по наземной ветке.',
@@ -532,7 +513,6 @@ const BADGES=[
  {id:'walk',i:'👟',n:'Марафонец',d:'пройди 3 км патруля',c:s=>s.walk>=3000}
 ];
 
-/* ---------- состояние ---------- */
 const DEF={sound:true,night:true,sens:1,labels:true,hideFound:false,cat:'all',size:'all',sort:'dist'};
 let S={found:{},xp:0,custom:[],badges:[],walk:0,seen:false,st:Object.assign({},DEF)};
 try{const raw=localStorage.getItem('sledopyt_izm_v1');if(raw){const d=JSON.parse(raw);
@@ -544,7 +524,6 @@ const byId=id=>all().find(p=>p.id===id);
 const found=id=>!!S.found[id];
 const radiusOf=p=>Math.round(RADI[p.size]*S.st.sens);
 
-/* ---------- звук ---------- */
 let AC=null,MG=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=S.st.sound?.45:0;MG.connect(AC.destination);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
 function tone(f,d,t,v,dl,gl){if(!ac()||!S.st.sound)return;const s=AC.currentTime+(dl||0);const o=AC.createOscillator(),g=AC.createGain();
@@ -563,7 +542,6 @@ const SND={click:()=>nz(.025,.12,4200),ping:()=>{tone(1180,.2,'sine',.4);tone(17
  badge:()=>{tone(880,.16,'triangle',.3);tone(1320,.3,'triangle',.3,.11);},err:()=>{tone(220,.2,'sawtooth',.14);tone(175,.25,'sawtooth',.14,.09);}};
 document.addEventListener('pointerdown',()=>ac(),{once:true});
 
-/* ---------- тосты ---------- */
 function toast(kind,ico,title,msg,act,fn,ttl){
   const box=$('toasts');while(box.children.length>=3)box.firstChild.remove();
   const el=document.createElement('div');el.className='toast '+kind;
@@ -574,19 +552,24 @@ function toast(kind,ico,title,msg,act,fn,ttl){
   setTimeout(kill,ttl||4200);
 }
 
-/* ---------- карта ---------- */
 const CENTER=[55.7995,37.8005];
 const map=L.map('map',{zoomControl:false,attributionControl:true,doubleClickZoom:true,tap:true}).setView(CENTER,15);
 map.attributionControl.setPosition('bottomleft');
-const TILE_ATTR='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
-let tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-  {subdomains:'abcd',maxZoom:19,attribution:TILE_ATTR}).addTo(map);
+map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+const TILE_ATTR='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+let tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:TILE_ATTR}).addTo(map);
+let tileErr=0,fellBack=false;
+tiles.on('tileerror',()=>{
+  if(fellBack)return;tileErr++;
+  if(tileErr>=8){fellBack=true;map.removeLayer(tiles);
+    tiles=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      {maxZoom:19,attribution:'Tiles &copy; Esri'}).addTo(map);
+    toast('sense','🗺','Запасной источник карт','Основной сервер тайлов не ответил — переключились на резервный.');}
+});
 function setTheme(night){
   S.st.night=night;document.documentElement.dataset.theme=night?'night':'day';
+  document.documentElement.dataset.map=night?'night':'day';
   document.querySelector('meta[name=theme-color]').setAttribute('content',night?'#070a18':'#e9e2d0');
-  map.removeLayer(tiles);
-  tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(night?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',
-    {subdomains:'abcd',maxZoom:19,attribution:TILE_ATTR}).addTo(map);
   $('themeTgl').setAttribute('aria-pressed',night);$('fabTheme').classList.toggle('hot',!night);save();
 }
 let player=L.latLng(CENTER[0]-0.0012,CENTER[1]-0.001),acc=0,gpsOn=false,testMode=false,firstFix=true;
@@ -634,18 +617,16 @@ function setPlayer(ll,a){
   sense();updateHUD();
 }
 function focusPlace(p,z){
-  const zoom=z||17,size=map.getSize(),vis=visibleSheet();
+  const zoom=z||17,vis=visibleSheet();
   const target=map.project([p.lat,p.lng],zoom);
-  const off=L.point(0,vis/2);
-  map.flyTo(map.unproject(target.add(off),zoom),zoom,{duration:.65});
+  map.flyTo(map.unproject(target.add(L.point(0,vis/2)),zoom),zoom,{duration:.65});
 }
 function focusPlayer(){
-  const zoom=Math.max(map.getZoom(),16),size=map.getSize(),vis=visibleSheet();
+  const zoom=Math.max(map.getZoom(),16),vis=visibleSheet();
   const t=map.project(player,zoom);
   map.flyTo(map.unproject(t.add(L.point(0,vis/2)),zoom),zoom,{duration:.6});
 }
 
-/* ---------- чутьё ---------- */
 let sensing=false,lastPing=0;
 function sense(){
   let any=false,zone=null,zd=1e9;
@@ -682,7 +663,6 @@ function showBurst(){
   $('burstLayer').appendChild(el);setTimeout(()=>el.remove(),1000);
 }
 
-/* ---------- сбор ---------- */
 function collect(p){
   if(!p||found(p.id))return;
   if(dist(p)>radiusOf(p)){toast('err','📏','Ещё далеко','Подойди ближе: '+fmtD(dist(p))+' из '+radiusOf(p)+' м.');SND.err();return;}
@@ -708,7 +688,6 @@ function renderXP(){const i=lvl(),c=LVLS[i],n=LVLS[i+1];
 function checkBadges(){BADGES.forEach(b=>{if(S.badges.indexOf(b.id)<0&&b.c(S)){S.badges.push(b.id);SND.badge();
   toast('gold','🏅','Значок получен!',b.n+' — '+b.d);renderJournal();save();}});}
 
-/* ---------- частицы ---------- */
 const fx=$('fx'),fctx=fx.getContext('2d');let parts=[],raf=null,lastT=0;
 function sizeFx(){const r=$('app').getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
   fx.width=Math.max(1,r.width*dpr);fx.height=Math.max(1,r.height*dpr);fx.style.width=r.width+'px';fx.style.height=r.height+'px';
@@ -735,7 +714,6 @@ function stepFx(t){
   if(parts.length)raf=requestAnimationFrame(stepFx);else{raf=null;fctx.clearRect(0,0,w,h);}
 }
 
-/* ---------- открытки ---------- */
 let uid=0;
 function art(p,thumb){
   const c=CATS[p.cat],u='a'+(++uid),w=thumb?50:400,h=thumb?50:172;
@@ -750,7 +728,6 @@ function art(p,thumb){
     '<rect width="'+w+'" height="'+h+'" fill="url(#'+u+')"/><rect width="'+w+'" height="'+h+'" fill="url(#'+u+'d)"/>'+glyph+extra+'</svg>';
 }
 
-/* ---------- списки ---------- */
 function filtered(){
   const q=($('searchInput').value||'').trim().toLowerCase();
   let a=all().filter(p=>(S.st.cat==='all'||p.cat===S.st.cat)&&(S.st.size==='all'||p.size===S.st.size)&&
@@ -807,7 +784,6 @@ function updateHUD(){
   renderXP();
 }
 
-/* ---------- шторка ---------- */
 const sheet=$('sheet');const SH={peek:0,half:0,full:0,pos:'peek'};
 function visibleSheet(){return sheet.offsetHeight-SH[SH.pos];}
 function measure(){
@@ -850,7 +826,6 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.tab==='journal')renderJournal();
 }));
 
-/* ---------- карточка ---------- */
 let detailId=null;
 function openDetail(id){
   const p=byId(id);if(!p)return;detailId=id;renderDetail(p);
@@ -895,7 +870,6 @@ function closeOverlays(){$('detail').classList.remove('on');$('addForm').classLi
   $('crosshair').classList.remove('show');detailId=null;refreshPins();drawZone();}
 $('detailBack').onclick=()=>{SND.click();closeOverlays();};
 
-/* ---------- свои точки ---------- */
 let editing=null,draftPos=null;
 function openAdd(p){
   editing=p?p.id:null;draftPos=p?L.latLng(p.lat,p.lng):null;
@@ -936,7 +910,6 @@ function delPoint(id){
     if(was)S.found[id]=was;buildMarkers();renderNear();renderJournal();updateHUD();save();},6500);
 }
 
-/* ---------- GPS ---------- */
 function gpsStart(){
   if(!navigator.geolocation){toast('err','📡','GPS недоступен','Браузер не даёт геолокацию. Включи тестовый режим.');SND.err();return;}
   $('fabLocate').classList.add('spin');$('gpsStatus').textContent='ищем сигнал…';
@@ -962,7 +935,6 @@ map.on('locationerror',e=>{
 $('gpsTgl').onclick=()=>{SND.click();if(gpsOn)gpsStop();else gpsStart();};
 $('fabLocate').onclick=()=>{SND.click();if(!gpsOn&&!testMode)gpsStart();else focusPlayer();};
 
-/* ---------- тестовый режим ---------- */
 let taps=[],unlocked=false;
 $('logoBtn').addEventListener('click',()=>{
   const now=performance.now();taps=taps.filter(t=>now-t<2500);taps.push(now);
@@ -987,7 +959,6 @@ $('testJump').onclick=()=>{
 map.on('click',e=>{if(testMode){setPlayer(e.latlng,0);SND.click();}});
 map.on('move',()=>{if($('addForm').classList.contains('on')&&!draftPos)updatePos();});
 
-/* ---------- контролы ---------- */
 $('soundBtn').onclick=()=>{setSound(!S.st.sound);};
 function setSound(v){S.st.sound=v;save();ac();if(MG)MG.gain.value=v?.45:0;
   $('soundBtn').classList.toggle('off',!v);$('soundTgl').setAttribute('aria-pressed',v);if(v)SND.chime();}
@@ -1038,7 +1009,6 @@ $('resetBtn').onclick=e=>{
     buildMarkers();renderNear();renderJournal();updateHUD();save();},6500);
 };
 
-/* ---------- PWA ---------- */
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 (function icon(){
   try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');
@@ -1054,9 +1024,9 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   }catch(e){}
 })();
 
-/* ---------- запуск ---------- */
 function boot(){
   document.documentElement.dataset.theme=S.st.night?'night':'day';
+  document.documentElement.dataset.map=S.st.night?'night':'day';
   document.documentElement.dataset.labels=S.st.labels?'1':'0';
   $('themeTgl').setAttribute('aria-pressed',S.st.night);
   $('labelsTgl').setAttribute('aria-pressed',S.st.labels);
