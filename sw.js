@@ -1,5 +1,5 @@
-const CACHE = 'sledopyt-v4';
-const TILES = 'sledopyt-tiles-v4';
+const CACHE = 'sledopyt-v5';
+const TILES = 'sledopyt-tiles-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'];
@@ -25,10 +25,10 @@ function trim() {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  const tileHost = url.hostname.includes('openfreemap.org') || url.hostname.includes('arcgisonline.com');
+  const h = new URL(req.url).hostname;
+  const stash = h.includes('arcgisonline.com') || h.includes('tile.openstreetmap.org') || h.includes('overpass');
 
-  if (tileHost) {
+  if (stash) {
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;
