@@ -53,7 +53,6 @@ input,select,textarea{font-family:var(--fb);color:var(--ink)}
 .maplibregl-map{font-family:var(--fb)}
 .maplibregl-canvas{outline:none}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
-#cityCanvas{position:absolute;inset:0;z-index:3;pointer-events:none}
 #pins{position:absolute;inset:0;z-index:4;pointer-events:none}
 #pins .mk-wrap,#pins .player-wrap{position:absolute;left:0;top:0;will-change:transform}
 #pins .mk-wrap{pointer-events:auto;cursor:pointer}
@@ -296,7 +295,6 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 <div id="app">
   <div id="map"></div>
   <div id="sky"></div>
-  <canvas id="cityCanvas"></canvas>
   <div id="pins"></div>
   <canvas id="fx"></canvas>
   <div id="vignette"></div>
@@ -361,7 +359,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <div class="card"><h3>ПАТРУЛЬ</h3>
           <div class="set"><div class="lbl"><b>GPS</b><span id="gpsStatus">выключен</span></div><button class="tgl" id="gpsTgl" aria-pressed="false"></button></div>
           <div class="set"><div class="lbl"><b>Чувствительность чутья</b><span id="sensVal">×1.0 · 100 / 50 / 25 м</span></div><input type="range" id="sensRange" min="0.5" max="2" step="0.1" value="1"></div>
-          <div class="set"><div class="lbl"><b>Объём кварталов</b><span id="bldStatus">ждём карту…</span></div><button class="tgl" id="tgl3d" aria-pressed="true"></button></div>
+          <div class="set"><div class="lbl"><b>Объёмные дома</b><span id="bldStatus">ждём карту…</span></div><button class="tgl" id="tgl3d" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Ночная карта</b><span>тёмные кварталы</span></div><button class="tgl" id="themeTgl" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Подписи меток</b><span>названия точек на карте</span></div><button class="tgl" id="labelsTgl" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Звук и вибрация</b><span>сигнал чутья</span></div><button class="tgl" id="soundTgl" aria-pressed="true"></button></div>
@@ -487,19 +485,14 @@ function toast(kind,ico,title,msg,act,fn,ttl){
   setTimeout(kill,ttl||4200);
 }
 
-/* ============ КАРТА-ПОДЛОЖКА ============ */
-const BBOX={s:55.7895,w:37.7925,n:55.8145,e:37.8115};
-const BLD_MINF=13.5;
+/* ============ ПОДЛОЖКА ============ */
+const BBOX={s:55.7905,w:37.7935,n:55.8125,e:37.8105};
+const BLD_MINZ=15.2,BLD_MINF=13;
 const PAL={
-  night:{bg:'#071426',bld:'#2a6b96',shadow:'#040d18',edge:'#54b4e0',zone:'#3fc1ff',op:.4,bri:.6},
-  day:{bg:'#e7e1d0',bld:'#cfdcea',shadow:'#93a3b4',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
+  night:{bg:'#071426',bld:'#1d5478',edge:'#4aa3cf',zone:'#3fc1ff',op:.4,bri:.6},
+  day:{bg:'#e7e1d0',bld:'#b9cbdd',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
 };
 const pal=()=>S.st.night?PAL.night:PAL.day;
-function shade(hex,amt){
-  const n=parseInt(hex.slice(1),16);
-  const r=clamp((n>>16)+amt,0,255),g=clamp((n>>8&255)+amt,0,255),b=clamp((n&255)+amt,0,255);
-  return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
-}
 const PROVIDERS=[
   {id:'esri',probe:'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/12/1279/2478',
    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],max:16},
@@ -523,8 +516,10 @@ function applyBasePaint(){
     map.setPaintProperty('bg','background-color',P.bg);
     map.setPaintProperty('base','raster-opacity',P.op);
     map.setPaintProperty('base','raster-brightness-max',P.bri);
+    if(map.getLayer('bld-x'))map.setPaintProperty('bld-x','fill-extrusion-color',P.bld);
+    if(map.getLayer('bld-f'))map.setPaintProperty('bld-f','fill-color',P.bld);
+    if(map.getLayer('bld-e'))map.setPaintProperty('bld-e','line-color',P.edge);
   }catch(e){}
-  requestDraw();
 }
 function pitchCap(){const z=map?map.getZoom():15;
   return z>=16.6?52:z>=16?46:z>=15.4?34:z>=14.9?20:z>=14?10:0;}
@@ -557,31 +552,31 @@ function goTo(lat,lng,zoom){
   else map.flyTo(Object.assign({duration:650,essential:true},opt));
 }
 
-/* ============ КВАРТАЛЫ: данные ============ */
-const CITY_KEY='sledopyt_bld_v11';
+/* ============ КВАРТАЛЫ ============ */
+const CITY_KEY='sledopyt_bld_v12';
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function stylizedCity(){
   const rnd=mulberry(20261130);
-  const NS=[37.7925,37.7957,37.7989,37.8021,37.8053,37.8085,37.8117];
-  const EW=[55.7895,55.7926,55.7957,55.7988,55.8019,55.8050,55.8081,55.8112,55.8143];
+  const NS=[37.7935,37.7969,37.8003,37.8037,37.8071,37.8105];
+  const EW=[55.7905,55.7938,55.7971,55.8004,55.8037,55.8070,55.8103,55.8125];
   const r=[],h=[];
   for(let i=0;i<NS.length-1;i++){
     for(let j=0;j<EW.length-1;j++){
-      if(rnd()<0.12)continue;
-      const x0=NS[i]+0.0006,x1=NS[i+1]-0.0006;
-      const y0=EW[j]+0.0005,y1=EW[j+1]-0.0005;
+      if(rnd()<0.10)continue;
+      const x0=NS[i]+0.00055,x1=NS[i+1]-0.00055;
+      const y0=EW[j]+0.00045,y1=EW[j+1]-0.00045;
       const rows=2+Math.floor(rnd()*2);
       const rh=(y1-y0)/rows;
       for(let k=0;k<rows;k++){
-        const cy0=y0+k*rh+rh*0.16, cy1=y0+(k+1)*rh-rh*0.16;
+        const cy0=y0+k*rh+rh*0.18, cy1=y0+(k+1)*rh-rh*0.18;
         const segs=2+Math.floor(rnd()*2);
         const sw=(x1-x0)/segs;
         for(let s=0;s<segs;s++){
-          const bx0=clamp(x0+s*sw+sw*0.08,BBOX.w,BBOX.e);
-          const bx1=clamp(x0+(s+1)*sw-sw*0.08,BBOX.w,BBOX.e);
+          const bx0=clamp(x0+s*sw+sw*0.10,BBOX.w,BBOX.e);
+          const bx1=clamp(x0+(s+1)*sw-sw*0.10,BBOX.w,BBOX.e);
           const ay0=clamp(cy0,BBOX.s,BBOX.n);
           const ay1=clamp(cy1,BBOX.s,BBOX.n);
-          if(bx1-bx0<0.0003||ay1-ay0<0.0002)continue;
+          if(bx1-bx0<0.0004||ay1-ay0<0.0003)continue;
           r.push([bx0,ay0,bx1,ay0,bx1,ay1,bx0,ay1,bx0,ay0]);
           const st=[9,12,14,16,17][Math.floor(rnd()*5)];
           h.push(Math.round(st*3.1+(rnd()<0.12?14:0)));
@@ -589,18 +584,18 @@ function stylizedCity(){
       }
     }
   }
-  if(r.length<40){
-    for(let i=0;i<6;i++)for(let j=0;j<7;j++){
-      const bx0=BBOX.w+0.0008+i*0.0031, bx1=bx0+0.0019;
-      const ay0=BBOX.s+0.0008+j*0.0034, ay1=ay0+0.0018;
+  if(r.length<30){
+    for(let i=0;i<5;i++)for(let j=0;j<6;j++){
+      const bx0=BBOX.w+0.001+i*0.0034, bx1=bx0+0.0021;
+      const ay0=BBOX.s+0.001+j*0.0036, ay1=ay0+0.0019;
       if(bx1>BBOX.e||ay1>BBOX.n)continue;
       r.push([bx0,ay0,bx1,ay0,bx1,ay1,bx0,ay1,bx0,ay0]);
-      h.push(22+((i+j)%5)*9);
+      h.push(24+((i+j)%5)*9);
     }
   }
   return {r:r,h:h};
 }
-const MAX_RINGS=2600,MAX_VERTS=26000,MIN_AREA=30,DP_EPS=1.6e-5,MAX_PTS=10;
+const MAX_RINGS=1400,MAX_VERTS=11000,MIN_AREA=40,DP_EPS=2.2e-5,MAX_PTS=8;
 const OPQ='[out:json][timeout:25];way["building"]('+BBOX.s+','+BBOX.w+','+BBOX.n+','+BBOX.e+');out geom;';
 const MIRRORS=[
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
@@ -689,111 +684,47 @@ function race(plan,ms){
     });
   });
 }
-
-/* ============ КВАРТАЛЫ: отрисовка на canvas ============ */
-const cityCanvas=$('cityCanvas'),cctx=cityCanvas.getContext('2d');
-let cityRings=null,cityOrder=null,cityCount=0,bldMode='none',lastCity=null,drawQueued=false;
-function sizeCity(){
-  const r=$('app').getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
-  cityCanvas.width=Math.max(1,r.width*dpr);cityCanvas.height=Math.max(1,r.height*dpr);
-  cityCanvas.style.width=r.width+'px';cityCanvas.style.height=r.height+'px';
-  cctx.setTransform(dpr,0,0,dpr,0,0);
-  requestDraw();
-}
-function setCityData(c){
-  if(!c||!c.r||!c.r.length){cityRings=null;cityCount=0;requestDraw();return false;}
-  cityRings=new Array(c.r.length);
+function geoFrom(c){
+  const feats=new Array(c.r.length);
   for(let i=0;i<c.r.length;i++){
-    const f=c.r[i],n=f.length/2,pts=new Array(n);let key=-90;
-    for(let m=0;m<n;m++){pts[m]=[f[m*2],f[m*2+1]];if(pts[m][1]>key)key=pts[m][1];}
-    cityRings[i]={pts:pts,h:c.h[i]||14,key:key};
+    const f=c.r[i],n=f.length/2,coords=new Array(n);
+    for(let m=0;m<n;m++)coords[m]=[f[m*2],f[m*2+1]];
+    feats[i]={type:'Feature',properties:{h:c.h[i]||14},geometry:{type:'Polygon',coordinates:[coords]}};
   }
-  cityOrder=cityRings.map((_,i)=>i).sort((a,b)=>cityRings[b].key-cityRings[a].key);
-  cityCount=c.r.length;lastCity=c;
-  requestDraw();
+  return {type:'FeatureCollection',features:feats};
+}
+let bldCount=0,bldMode='none',lastCity=null;
+function mountBuildings(c){
+  if(!map||!styleReady||!c||!c.r||!c.r.length)return false;
+  const P=pal();
+  try{
+    ['bld-x','bld-f','bld-e'].forEach(id=>{if(map.getLayer(id))map.removeLayer(id);});
+    if(map.getSource('bld'))map.removeSource('bld');
+    map.addSource('bld',{type:'geojson',data:geoFrom(c)});
+    const before=map.getLayer('zone-fill')?'zone-fill':undefined;
+    map.addLayer({id:'bld-f',type:'fill',source:'bld',paint:{'fill-color':P.bld,'fill-opacity':1}},before);
+    map.addLayer({id:'bld-x',type:'fill-extrusion',source:'bld',layout:{visibility:S.st.d3?'visible':'none'},
+      paint:{'fill-extrusion-color':P.bld,'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,
+        'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}},before);
+    map.addLayer({id:'bld-e',type:'line',source:'bld',paint:{'line-color':P.edge,'line-width':.7,'line-opacity':.9}},before);
+    applyBldRanges();
+  }catch(e){$('bldStatus').textContent='слои не встали: '+(e&&e.message?e.message:'?');return false;}
+  lastCity=c;bldCount=c.r.length;
   return true;
 }
-function requestDraw(){if(drawQueued||!map)return;drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;drawCity();layoutPins();});}
-function ringPath(pts,ox,oy,w,h){
-  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
-  cctx.beginPath();
-  for(let i=0;i<pts.length;i++){
-    const p=map.project(pts[i]);
-    const x=p.x+ox,y=p.y+oy;
-    if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
-    if(i)cctx.lineTo(x,y);else cctx.moveTo(x,y);
-  }
-  cctx.closePath();
-  return !(maxx<0||minx>w||maxy<0||miny>h);
-}
-function drawCity(){
+function applyBldRanges(){
   if(!map)return;
-  const dpr=Math.min(devicePixelRatio||1,2);
-  const w=cityCanvas.width/dpr,h=cityCanvas.height/dpr;
-  cctx.clearRect(0,0,w,h);
-  const P=pal();
-  const z=map.getZoom();
-  if(cityRings&&z>=BLD_MINF){
-    const TR=[[2,3],[4,5],[7,9]];
-    const lw=z>16?1:.7;
-    for(let oi=0;oi<cityOrder.length;oi++){
-      const rg=cityRings[cityOrder[oi]];
-      const cls=rg.h<20?0:rg.h<35?1:2;
-      if(S.st.d3){
-        if(ringPath(rg.pts,TR[cls][0],TR[cls][1],w,h)){cctx.globalAlpha=.92;cctx.fillStyle=P.shadow;cctx.fill();}
-      }
-      if(ringPath(rg.pts,0,0,w,h)){
-        cctx.globalAlpha=1;cctx.fillStyle=shade(P.bld,(cls-1)*16);cctx.fill();
-        cctx.strokeStyle=P.edge;cctx.lineWidth=lw;cctx.stroke();
-      }
-    }
-    cctx.globalAlpha=1;
-  }
-  if(acc>3){
-    const c0=map.project([player.lng,player.lat]);
-    const px=map.project([player.lng+acc/(111320*Math.cos(player.lat*Math.PI/180)),player.lat]);
-    const py=map.project([player.lng,player.lat+acc/110540]);
-    const rx=Math.abs(px.x-c0.x),ry=Math.abs(py.y-c0.y);
-    cctx.beginPath();cctx.ellipse(c0.x,c0.y,rx,ry,0,0,6.2832);
-    cctx.fillStyle='rgba(47,123,255,.08)';cctx.fill();
-    cctx.strokeStyle='rgba(47,123,255,.5)';cctx.lineWidth=1;cctx.stroke();
-  }
-  const zp=byId(detailId)||zonePlace;
-  if(zp&&!found(zp.id)){
-    const r=radiusOf(zp),c0=map.project([zp.lng,zp.lat]);
-    const px=map.project([zp.lng+r/(111320*Math.cos(zp.lat*Math.PI/180)),zp.lat]);
-    const py=map.project([zp.lng,zp.lat+r/110540]);
-    const rx=Math.abs(px.x-c0.x),ry=Math.abs(py.y-c0.y);
-    const col=CATS[zp.cat].c;
-    cctx.beginPath();cctx.ellipse(c0.x,c0.y,rx,ry,0,0,6.2832);
-    cctx.fillStyle=hexA(col,.10);cctx.fill();
-    cctx.setLineDash([6,6]);cctx.strokeStyle=col;cctx.lineWidth=1.6;cctx.stroke();cctx.setLineDash([]);
-  }
-}
-function hexA(hex,a){
-  const n=parseInt(hex.slice(1),16);
-  return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')';
-}
-function initBuildings(force){
   try{
-    if(!force){
-      const raw=localStorage.getItem(CITY_KEY);
-      if(raw){const c=JSON.parse(raw);
-        if(c&&c.r&&c.r.length&&setCityData(c)){bldMode='real';$('bldStatus').textContent='настоящие контуры · '+cityCount+' домов';kickReal();return;}}
-    }
-    const sc=stylizedCity();
-    if(setCityData(sc)){bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+cityCount+' домов';}
-    else{$('bldStatus').textContent='застройка не собралась ('+sc.r.length+')';}
-  }catch(e){$('bldStatus').textContent='ошибка: '+(e&&e.message?e.message:e);}
-  kickReal();
+    if(S.st.d3){map.setLayerZoomRange('bld-x',BLD_MINZ,24);map.setLayerZoomRange('bld-f',BLD_MINF,BLD_MINZ);map.setLayerZoomRange('bld-e',BLD_MINF,BLD_MINZ);}
+    else{map.setLayerZoomRange('bld-f',BLD_MINF,24);map.setLayerZoomRange('bld-e',BLD_MINF,24);}
+  }catch(e){}
 }
-async function kickReal(){
-  const ok=await tryRealBuildings(true);
-  if(ok)return;
-  if(bldMode==='stylized')$('bldStatus').textContent='встроенная застройка · '+cityCount+' домов';
+function showStylized(){
+  if(mountBuildings(stylizedCity())){bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+bldCount+' домов';}
+  else if(bldMode==='none'){$('bldStatus').textContent='застройка не собралась';}
 }
 async function tryRealBuildings(silent){
-  if(!map)return false;
+  if(!map||!styleReady)return false;
   const plans=[
     [{u:MIRRORS[0],p:1},{u:MIRRORS[1],p:1}],
     [{u:MIRRORS[2],p:1},{u:MIRRORS[3],p:1}],
@@ -802,27 +733,70 @@ async function tryRealBuildings(silent){
   for(const plan of plans){
     try{
       const c=await race(plan,16000);
-      if(setCityData(c)){
+      if(mountBuildings(c)){
         bldMode='real';
-        $('bldStatus').textContent='настоящие контуры · '+cityCount+' домов';
-        setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<1800000)localStorage.setItem(CITY_KEY,s);}catch(e){}},900);
-        if(!silent)toast('ok','🏙','Настоящие контуры',cityCount+' домов из OpenStreetMap.');
+        $('bldStatus').textContent='настоящие контуры · '+bldCount+' домов';
+        setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<1200000)localStorage.setItem(CITY_KEY,s);}catch(e){}},1500);
+        if(!silent)toast('ok','🏙','Настоящие контуры',bldCount+' домов из OpenStreetMap.');
         return true;
       }
     }catch(e){}
   }
   return false;
 }
+function initBuildings(force){
+  try{
+    if(!force){
+      const raw=localStorage.getItem(CITY_KEY);
+      if(raw){const c=JSON.parse(raw);
+        if(c&&c.r&&c.r.length&&mountBuildings(c)){bldMode='real';$('bldStatus').textContent='настоящие контуры · '+bldCount+' домов';kickReal();return;}}
+    }
+    showStylized();
+  }catch(e){$('bldStatus').textContent='ошибка: '+(e&&e.message?e.message:e);}
+  kickReal();
+}
+async function kickReal(){
+  const ok=await tryRealBuildings(true);
+  if(!ok&&bldMode==='stylized')$('bldStatus').textContent='встроенная застройка · '+bldCount+' домов';
+}
 function set3d(on){
   S.st.d3=on;save();
   $('tgl3d').setAttribute('aria-pressed',on);$('fab3d').classList.toggle('on',on);
-  if(map)map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
-  requestDraw();
+  if(map&&styleReady){
+    applyBldRanges();
+    try{if(map.getLayer('bld-x'))map.setLayoutProperty('bld-x','visibility',on?'visible':'none');}catch(e){}
+    map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
+  }
+}
+
+/* ============ ОВЕРЛЕИ КАРТЫ ============ */
+function circleGeo(lng,lat,r,steps){
+  steps=steps||40;const dx=r/(111320*Math.cos(lat*Math.PI/180)),dy=r/110540,c=[];
+  for(let i=0;i<=steps;i++){const a=i/steps*Math.PI*2;c.push([lng+dx*Math.cos(a),lat+dy*Math.sin(a)]);}
+  return {type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}]};
+}
+const EMPTY={type:'FeatureCollection',features:[]};
+function setupOverlays(){
+  if(!map.getSource('acc'))map.addSource('acc',{type:'geojson',data:EMPTY});
+  if(!map.getSource('zone'))map.addSource('zone',{type:'geojson',data:EMPTY});
+  if(!map.getLayer('acc-fill'))map.addLayer({id:'acc-fill',type:'fill',source:'acc',paint:{'fill-color':'#2f7bff','fill-opacity':.07}});
+  if(!map.getLayer('acc-line'))map.addLayer({id:'acc-line',type:'line',source:'acc',paint:{'line-color':'#2f7bff','line-width':1,'line-opacity':.45}});
+  if(!map.getLayer('zone-fill'))map.addLayer({id:'zone-fill',type:'fill',source:'zone',paint:{'fill-color':'#ff2e4d','fill-opacity':.1}});
+  if(!map.getLayer('zone-line'))map.addLayer({id:'zone-line',type:'line',source:'zone',paint:{'line-color':'#ff2e4d','line-width':1.6,'line-dasharray':[3,3],'line-opacity':.95}});
+}
+function updateAcc(){if(map&&map.getSource('acc'))map.getSource('acc').setData(acc>3?circleGeo(player.lng,player.lat,acc):EMPTY);}
+function drawZone(){
+  if(!map||!map.getSource('zone'))return;
+  const p=byId(detailId)||zonePlace;
+  if(!p||found(p.id)){map.getSource('zone').setData(EMPTY);return;}
+  const c=CATS[p.cat].c;
+  map.getSource('zone').setData(circleGeo(p.lng,p.lat,radiusOf(p)));
+  try{map.setPaintProperty('zone-line','line-color',c);map.setPaintProperty('zone-fill','fill-color',c);}catch(e){}
 }
 
 /* ============ МЕТКИ (DOM) ============ */
 let player={lat:55.79402,lng:37.79930},acc=0,gpsOn=false,testMode=false,firstFix=true,watchId=null;
-const pinsEls={};let playerEl=null;
+const pinsEls={};let playerEl=null,layoutQueued=false;
 function pinHTML(p){const c=CATS[p.cat];
   return '<div class="pin '+p.size+(found(p.id)?' found':'')+'" style="background:'+c.c+';color:'+c.c+'">'+
     '<span class="halo"></span><svg viewBox="0 0 24 24" stroke="'+c.fg+'"><path d="'+c.i+'"/></svg>'+
@@ -838,8 +812,9 @@ function buildPins(){
   playerEl=document.createElement('div');playerEl.className='player-wrap';
   playerEl.innerHTML='<div class="player"><div class="wave"></div><svg class="arcs" viewBox="0 0 40 22"><path d="M12 18 A10 10 0 0 1 28 18"/><path d="M8 14 A15 15 0 0 1 32 14"/><path d="M4 10 A20 20 0 0 1 36 10"/></svg><div class="core"><svg viewBox="0 0 24 24"><path d="'+SPIDER+'"/><ellipse cx="12" cy="9" rx="2" ry="2.4" fill="#fff" stroke="none"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2" fill="#fff" stroke="none"/></svg></div></div>';
   box.appendChild(playerEl);
-  refreshPins();requestDraw();
+  refreshPins();scheduleLayout();
 }
+function scheduleLayout(){if(layoutQueued||!map)return;layoutQueued=true;requestAnimationFrame(()=>{layoutQueued=false;layoutPins();});}
 function layoutPins(){
   if(!map)return;
   SEEDS.forEach(p=>{const el=pinsEls[p.id];if(!el)return;
@@ -864,7 +839,7 @@ function dist(p){
 function setPlayer(lat,lng,a){
   const prev=player;player={lat:lat,lng:lng};acc=a||0;
   if(gpsOn&&!testMode){const d=dist(prev);if(d<200)S.walk+=d;}
-  sense();updateHUD();requestDraw();
+  updateAcc();sense();updateHUD();scheduleLayout();
 }
 function focusPlace(p,z){goTo(p.lat,p.lng,z||17);}
 function focusPlayer(){goTo(player.lat,player.lng,Math.max(map.getZoom(),16.6));}
@@ -885,7 +860,7 @@ function sense(){
   if(playerEl)playerEl.querySelector('.player').classList.toggle('sensing',any);
   updateOrb();
   if(detailId)updateDetailLive();
-  refreshPins();requestDraw();
+  refreshPins();drawZone();
 }
 function updateOrb(){
   const orb=$('orb'),p=zonePlace;
@@ -1061,7 +1036,7 @@ function openDetail(id){
   const p=byId(id);if(!p)return;detailId=id;renderDetail(p);
   $('detail').classList.add('on');
   if(SH.pos==='peek')apply('half',true);
-  refreshPins();requestDraw();focusPlace(p);
+  refreshPins();drawZone();focusPlace(p);
 }
 function renderDetail(p){
   const c=CATS[p.cat],f=found(p.id),d=dist(p),r=radiusOf(p);
@@ -1092,7 +1067,7 @@ function updateDetailLive(){
   if(zn)zn.textContent=inZ?'✓ Ты в зоне — фиксируй!':'Подойти ещё на '+fmtD(Math.max(0,d-r))+' · зона '+r+' м';
   if(dc){dc.disabled=!inZ;dc.textContent=inZ?'🕸 Зафиксировать находку':'Подойди ближе · '+fmtD(d);}
 }
-function closeOverlays(){$('detail').classList.remove('on');detailId=null;refreshPins();requestDraw();}
+function closeOverlays(){$('detail').classList.remove('on');detailId=null;refreshPins();drawZone();}
 $('detailBack').onclick=()=>{SND.click();closeOverlays();};
 (function(){const h=document.querySelector('.ohead');let od=null;
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;od={y:e.clientY};});
@@ -1168,8 +1143,7 @@ $('reloadMap').onclick=async()=>{
   try{localStorage.removeItem(CITY_KEY);}catch(e){}
   const ok=await tryRealBuildings(false);
   $('loadChip').classList.remove('show');
-  if(!ok){setCityData(stylizedCity());bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+cityCount+' домов';
-    toast('err','🏙','Источник не ответил','Остаётся встроенная застройка района.');}
+  if(!ok){showStylized();toast('err','🏙','Источник не ответил','Остаётся встроенная объёмная застройка района.');}
 };
 function randomTarget(){SND.click();const un=SEEDS.filter(p=>!found(p.id)),pool=un.length?un:SEEDS;
   const p=pool[Math.floor(Math.random()*pool.length)];openDetail(p.id);}
@@ -1222,7 +1196,7 @@ function boot(){
   $('fab3d').classList.toggle('on',S.st.d3);
   $('sensRange').value=S.st.sens;
   $('sensVal').textContent='×'+S.st.sens.toFixed(1)+' · '+Math.round(100*S.st.sens)+' / '+Math.round(50*S.st.sens)+' / '+Math.round(25*S.st.sens)+' м';
-  renderJournal();sizeFx();sizeCity();measure();apply('peek',false);updateHUD();
+  renderJournal();sizeFx();measure();apply('peek',false);updateHUD();
   if(typeof maplibregl==='undefined'){$('bootError').classList.add('show');return;}
   $('loadChip').classList.add('show');
   try{
@@ -1236,29 +1210,28 @@ function boot(){
     if(testMode){setPlayer(e.lngLat.lat,e.lngLat.lng,0);SND.click();return;}
     if(SH.pos!=='peek')apply('peek',true);
   });
-  map.on('zoom',()=>{tiltLight();requestDraw();});
-  map.on('pitch',()=>{tiltLight();requestDraw();});
-  map.on('rotate',()=>{tiltLight();requestDraw();});
-  map.on('move',requestDraw);
+  map.on('zoom',tiltLight);map.on('pitch',tiltLight);map.on('rotate',tiltLight);
+  map.on('move',scheduleLayout);
   map.on('zoomend',tiltHeavy);map.on('pitchend',tiltHeavy);map.on('moveend',tiltHeavy);
   map.on('idle',()=>{$('loadChip').classList.remove('show');});
   map.on('load',()=>{
     try{
       styleReady=true;
-      buildPins();
+      buildPins();setupOverlays();
       sense();updateHUD();tiltHeavy();
       try{map.setPadding({top:0,left:0,right:0,bottom:Math.round(visibleSheet())});}catch(e){}
       initBuildings(false);
       pickProvider().then(p=>{
         if(p.id!==provider.id){provider=p;map.setStyle(baseStyle(p),{diff:false});
-          map.once('style.load',()=>{styleReady=true;applyBasePaint();requestDraw();});}
+          map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();
+            if(lastCity)mountBuildings(lastCity);else showStylized();});}
       });
     }catch(e){$('bldStatus').textContent='сбой старта: '+(e&&e.message?e.message:e);}
   });
-  setTimeout(()=>{if(map)map.resize();sizeCity();measure();apply(SH.pos,false);sense();updateHUD();tiltHeavy();},400);
+  setTimeout(()=>{if(map)map.resize();measure();apply(SH.pos,false);sense();updateHUD();tiltHeavy();},400);
   setInterval(()=>{sense();updateHUD();if(S.walk>0)save();},1200);
   setInterval(radar,220);
-  window.addEventListener('resize',()=>{sizeFx();sizeCity();if(map)map.resize();measure();apply(SH.pos,false);});
+  window.addEventListener('resize',()=>{sizeFx();if(map)map.resize();measure();apply(SH.pos,false);});
   if(!S.seen){S.seen=true;save();
     setTimeout(()=>toast('sense','🕷','Измайлово на связи','Карта свободная: отдаляй и панорамируй. GPS — кнопка справа внизу.'),1400);
     setTimeout(()=>toast('gold','🕸','Знак чутья','Появляется только в зоне сбора. Один тап — находка в журнале и досье открыто.'),5600);
