@@ -1,5 +1,5 @@
-const CACHE = 'sledopyt-v2';
-const TILES = 'sledopyt-tiles-v2';
+const CACHE = 'sledopyt-v3';
+const TILES = 'sledopyt-tiles-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
@@ -18,9 +18,7 @@ function trimTiles() {
   if (++puts % 25 !== 0) return;
   caches.open(TILES).then(async c => {
     const keys = await c.keys();
-    if (keys.length > 450) {
-      for (let i = 0; i < keys.length - 400; i++) await c.delete(keys[i]);
-    }
+    if (keys.length > 300) for (let i = 0; i < keys.length - 250; i++) await c.delete(keys[i]);
   });
 }
 
@@ -29,8 +27,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  const isTile = url.hostname === 'tile.openstreetmap.org' || url.hostname.includes('arcgisonline.com');
-  if (isTile) {
+  if (url.hostname.includes('arcgisonline.com')) {
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;
@@ -38,9 +35,7 @@ self.addEventListener('fetch', e => {
         const res = await fetch(req);
         if (res && res.ok) { c.put(req, res.clone()); trimTiles(); }
         return res;
-      } catch (err) {
-        return hit || Response.error();
-      }
+      } catch (err) { return hit || Response.error(); }
     }));
     return;
   }
