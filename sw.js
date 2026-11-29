@@ -1,8 +1,8 @@
-const CACHE = 'sledopyt-v3';
-const TILES = 'sledopyt-tiles-v3';
+const CACHE = 'sledopyt-v4';
+const TILES = 'sledopyt-tiles-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
@@ -14,11 +14,11 @@ self.addEventListener('activate', e => {
 });
 
 let puts = 0;
-function trimTiles() {
-  if (++puts % 25 !== 0) return;
+function trim() {
+  if (++puts % 30 !== 0) return;
   caches.open(TILES).then(async c => {
     const keys = await c.keys();
-    if (keys.length > 300) for (let i = 0; i < keys.length - 250; i++) await c.delete(keys[i]);
+    if (keys.length > 500) for (let i = 0; i < keys.length - 400; i++) await c.delete(keys[i]);
   });
 }
 
@@ -26,14 +26,15 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  const tileHost = url.hostname.includes('openfreemap.org') || url.hostname.includes('arcgisonline.com');
 
-  if (url.hostname.includes('arcgisonline.com')) {
+  if (tileHost) {
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;
       try {
         const res = await fetch(req);
-        if (res && res.ok) { c.put(req, res.clone()); trimTiles(); }
+        if (res && (res.ok || res.type === 'opaque')) { c.put(req, res.clone()); trim(); }
         return res;
       } catch (err) { return hit || Response.error(); }
     }));
