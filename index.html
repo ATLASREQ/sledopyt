@@ -75,28 +75,20 @@ html[data-tilt="1"] #sky{opacity:1}
 #orb{position:absolute;z-index:24;left:50%;bottom:calc(var(--peek) + 74px);
   display:flex;flex-direction:column;align-items:center;gap:9px;opacity:0;pointer-events:none;
   transform:translateX(-50%) scale(.55);transition:opacity .3s,transform .38s cubic-bezier(.2,1.4,.4,1),bottom .3s}
-#orb.show{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(.82)}
-#orb.hot{transform:translateX(-50%) scale(1)}
+#orb.show{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(1)}
 #orbBtn{position:relative;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;
-  background:radial-gradient(circle at 34% 28%,#ffb62e,#b06a00);border:3px solid rgba(255,255,255,.9);
-  box-shadow:0 10px 34px rgba(0,0,0,.6),0 0 26px rgba(255,182,46,.5);transition:.25s}
-#orb.hot #orbBtn{background:radial-gradient(circle at 34% 28%,#ff4d68,#a80d24);
-  box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 40px rgba(255,46,77,.85);animation:orbBeat 1.15s ease-in-out infinite}
-@keyframes orbBeat{50%{box-shadow:0 12px 44px rgba(0,0,0,.6),0 0 62px rgba(255,46,77,1)}}
-#orbBtn:active{transform:scale(.93)}
+  background:radial-gradient(circle at 34% 28%,#ff4d68,#a80d24);border:3px solid rgba(255,255,255,.92);
+  box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 40px rgba(255,46,77,.85);animation:orbBeat 1.15s ease-in-out infinite;transition:.2s}
+@keyframes orbBeat{50%{box-shadow:0 12px 44px rgba(0,0,0,.6),0 0 64px rgba(255,46,77,1)}}
+#orbBtn:active{transform:scale(.92)}
 #orbBtn .glyph{width:52px;height:52px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
-#orbBtn .ripple{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,255,255,.55);opacity:0}
-#orb.hot #orbBtn .ripple{animation:orbRipple 1.6s ease-out infinite}
-#orb.hot #orbBtn .ripple:nth-child(2){animation-delay:.8s}
+#orbBtn .ripple{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,255,255,.55);opacity:0;animation:orbRipple 1.6s ease-out infinite}
+#orbBtn .ripple:nth-child(2){animation-delay:.8s}
 @keyframes orbRipple{0%{transform:scale(.86);opacity:.7}100%{transform:scale(1.5);opacity:0}}
-#orbRing{position:absolute;inset:-9px;transform:rotate(-90deg)}
-#orbRing .t{fill:none;stroke:rgba(0,0,0,.45);stroke-width:4}
-#orbRing .p{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-dasharray:352;stroke-dashoffset:352;transition:stroke-dashoffset .35s}
 #orbCap{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 13px;border-radius:13px;
-  background:var(--surface);border:1px solid var(--line);backdrop-filter:blur(12px);max-width:270px}
-#orbName{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:244px}
-#orbHint{font-family:var(--fd);font-size:9.5px;letter-spacing:.12em;color:var(--amber)}
-#orb.hot #orbHint{color:var(--red)}
+  background:var(--surface);border:1px solid var(--red);backdrop-filter:blur(12px);max-width:280px}
+#orbName{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:254px}
+#orbHint{font-family:var(--fd);font-size:9.5px;letter-spacing:.12em;color:var(--red)}
 
 .mk-wrap{cursor:pointer;will-change:transform}
 .pin{position:relative;display:grid;place-items:center;border-radius:50%;transform:scale(var(--mks));
@@ -139,7 +131,7 @@ html[data-far="1"] .pin.inzone .plabel,html[data-far="1"] .pin.sel .plabel{displ
 .fab.hot{border-color:var(--red)}.fab.hot svg{stroke:var(--red)}
 .fab.on{border-color:var(--cyan);background:rgba(63,193,255,.14)}
 .fab.spin svg{animation:spin 1s linear infinite}
-#fabNorth .needle{transition:transform .12s linear;transform-origin:12px 12px}
+#fabNorth .needle{transform-origin:12px 12px}
 #fabNorth.off-north{border-color:var(--amber)}
 #fabNorth.off-north .needle{stroke:var(--amber)}
 
@@ -308,12 +300,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <div id="loadChip"><i></i><span id="loadTxt">Загружаем карту…</span></div>
 
   <div id="orb">
-    <button id="orbBtn" aria-label="Открыть досье находки">
+    <button id="orbBtn" aria-label="Собрать находку и открыть досье">
       <span class="ripple"></span><span class="ripple"></span>
-      <svg id="orbRing" viewBox="0 0 122 122"><circle class="t" cx="61" cy="61" r="56"/><circle class="p" id="orbProg" cx="61" cy="61" r="56"/></svg>
       <svg class="glyph" viewBox="0 0 24 24"><path d="M12 12L5 5M12 12L3 10M12 12L4 16M12 12L7 20M12 12L19 5M12 12L21 10M12 12L20 16M12 12L17 20"/><ellipse cx="12" cy="9" rx="2" ry="2.4"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2"/></svg>
     </button>
-    <div id="orbCap"><span id="orbName">Объект рядом</span><span id="orbHint">ЧИТЬЁ СЛАБОЕ</span></div>
+    <div id="orbCap"><span id="orbName">Объект рядом</span><span id="orbHint">СОБРАТЬ И ОТКРЫТЬ</span></div>
   </div>
 
   <div id="fabs">
@@ -365,7 +356,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <div class="card"><h3>ПАТРУЛЬ</h3>
           <div class="set"><div class="lbl"><b>GPS</b><span id="gpsStatus">выключен</span></div><button class="tgl" id="gpsTgl" aria-pressed="false"></button></div>
           <div class="set"><div class="lbl"><b>Чувствительность чутья</b><span id="sensVal">×1.0 · 100 / 50 / 25 м</span></div><input type="range" id="sensRange" min="0.5" max="2" step="0.1" value="1"></div>
-          <div class="set"><div class="lbl"><b>Объёмные дома</b><span id="bldStatus">загружаем кварталы…</span></div><button class="tgl" id="tgl3d" aria-pressed="true"></button></div>
+          <div class="set"><div class="lbl"><b>Объёмные дома</b><span id="bldStatus">ждём карту…</span></div><button class="tgl" id="tgl3d" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Ночная карта</b><span>тёмные кварталы</span></div><button class="tgl" id="themeTgl" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Подписи меток</b><span>названия точек на карте</span></div><button class="tgl" id="labelsTgl" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Звук и вибрация</b><span>сигнал чутья</span></div><button class="tgl" id="soundTgl" aria-pressed="true"></button></div>
@@ -491,7 +482,8 @@ function toast(kind,ico,title,msg,act,fn,ttl){
 }
 
 /* ============ ПОДЛОЖКА ============ */
-const BBOX={s:55.7885,w:37.7875,n:55.8145,e:37.8145};
+const BBOX={s:55.7915,w:37.7945,n:55.8125,e:37.8095};
+const BLD_MINZ=15.6;
 const PAL={
   night:{bg:'#071426',bld:'#1d5478',edge:'#4aa3cf',zone:'#3fc1ff',op:.4,bri:.6},
   day:{bg:'#e7e1d0',bld:'#b9cbdd',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
@@ -513,8 +505,7 @@ async function pickProvider(){for(const p of PROVIDERS){if(await probe(p.probe,4
 function baseStyle(p){const P=pal();
   return {version:8,sources:{base:{type:'raster',tileSize:256,tiles:p.tiles,maxzoom:p.max}},
     layers:[{id:'bg',type:'background',paint:{'background-color':P.bg}},
-      {id:'base',type:'raster',source:'base',paint:{'raster-opacity':P.op,'raster-saturation':-1,'raster-contrast':.12,'raster-brightness-max':P.bri}}],
-    light:{anchor:'viewport',position:[1.45,205,38],color:'#cfe4ff',intensity:.45}};}
+      {id:'base',type:'raster',source:'base',paint:{'raster-opacity':P.op,'raster-saturation':-1,'raster-contrast':.12,'raster-brightness-max':P.bri}}]};}
 function applyBasePaint(){
   if(!map||!styleReady)return;const P=pal();
   try{
@@ -527,24 +518,39 @@ function applyBasePaint(){
   }catch(e){}
 }
 function pitchCap(){const z=map?map.getZoom():15;
-  return z>=16.6?58:z>=16?50:z>=15.4?38:z>=14.9?24:10;}
-function syncTilt(){
-  if(!map)return;const cap=pitchCap();
+  return z>=16.6?55:z>=16?48:z>=15.4?36:z>=14.9?22:8;}
+let lastNeedle=null,lastTilt=null,lastOff=null;
+function tiltLight(){
+  if(!map)return;
+  const b=map.getBearing();
+  const deg=Math.round(-b);
+  if(deg!==lastNeedle){const n=$('fabNorth').querySelector('.needle');if(n)n.style.transform='rotate('+deg+'deg)';lastNeedle=deg;}
+  const off=Math.abs(((b+180)%360)-180)>4;
+  if(off!==lastOff){$('fabNorth').classList.toggle('off-north',off);lastOff=off;}
+  const t=map.getPitch()>12?'1':'0';
+  if(t!==lastTilt){document.documentElement.dataset.tilt=t;lastTilt=t;}
+}
+function tiltHeavy(){
+  if(!map)return;
+  const cap=pitchCap();
   try{map.setMaxPitch(cap);}catch(e){}
   if(map.getPitch()>cap)map.setPitch(cap);
-  document.documentElement.dataset.tilt=map.getPitch()>12?'1':'0';
   const z=map.getZoom();
   document.documentElement.dataset.far=z<15.7?'1':'0';
   document.documentElement.style.setProperty('--mks',z<15?'.72':z<15.8?'.86':'1');
-  const b=map.getBearing();
-  const n=$('fabNorth').querySelector('.needle');
-  if(n)n.style.transform='rotate('+(-b)+'deg)';
-  $('fabNorth').classList.toggle('off-north',Math.abs(((b+180)%360)-180)>4);
+  tiltLight();
+}
+function goTo(lat,lng,zoom){
+  if(!map)return;
+  const d=map.distance(map.getCenter(),{lng:lng,lat:lat});
+  const opt={center:[lng,lat],zoom:zoom||Math.max(map.getZoom(),16.4)};
+  if(d>1200)map.jumpTo(opt);
+  else map.flyTo(Object.assign({duration:650,essential:true},opt));
 }
 
-/* ============ КВАРТАЛЫ (облегчённые) ============ */
-const CITY_KEY='sledopyt_bld_v6';
-const MAX_RINGS=2600,MAX_VERTS=26000,MIN_AREA=28,DP_EPS=1.5e-5,MAX_PTS=14;
+/* ============ КВАРТАЛЫ ============ */
+const CITY_KEY='sledopyt_bld_v7';
+const MAX_RINGS=1500,MAX_VERTS=15000,MIN_AREA=30,DP_EPS=1.6e-5,MAX_PTS=10;
 const OPQ='[out:json][timeout:20];way["building"]('+BBOX.s+','+BBOX.w+','+BBOX.n+','+BBOX.e+');out geom;';
 const SRC=[
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter?data=',
@@ -590,7 +596,7 @@ function heightOf(tags,i){
 }
 function fromOverpass(j){
   const r=[],h=[];let verts=0,i=0;
-  const els=j&&j.elements||[];
+  const els=(j&&j.elements)||[];
   for(let k=0;k<els.length;k++){
     const el=els[k];
     if(el.type!=='way'||!el.geometry)continue;
@@ -647,16 +653,16 @@ function mountBuildings(c){
     if(map.getSource('bld'))map.removeSource('bld');
     map.addSource('bld',{type:'geojson',data:geoFrom(c)});
     const before=map.getLayer('zone-fill')?'zone-fill':undefined;
-    map.addLayer({id:'bld-f',type:'fill',source:'bld',layout:{visibility:S.st.d3?'none':'visible'},
-      paint:{'fill-color':P.bld,'fill-opacity':1}},before);
+    map.addLayer({id:'bld-f',type:'fill',source:'bld',paint:{'fill-color':P.bld,'fill-opacity':1}},before);
     map.addLayer({id:'bld-x',type:'fill-extrusion',source:'bld',layout:{visibility:S.st.d3?'visible':'none'},
       paint:{'fill-extrusion-color':P.bld,'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,
         'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}},before);
-    map.addLayer({id:'bld-e',type:'line',source:'bld',layout:{visibility:S.st.d3?'none':'visible'},
-      paint:{'line-color':P.edge,'line-width':.7,'line-opacity':.9}},before);
+    map.addLayer({id:'bld-e',type:'line',source:'bld',paint:{'line-color':P.edge,'line-width':.7,'line-opacity':.9}},before);
+    if(S.st.d3){map.setLayerZoomRange('bld-x',BLD_MINZ,24);map.setLayerZoomRange('bld-f',0,BLD_MINZ);}
+    else{map.setLayerZoomRange('bld-f',0,24);}
   }catch(e){return false;}
   lastCity=c;bldCount=c.r.length;
-  $('bldStatus').textContent=bldCount+' домов · объём включён';
+  $('bldStatus').textContent=bldCount+' домов · объём с зума '+BLD_MINZ;
   return true;
 }
 async function loadBuildings(force){
@@ -671,11 +677,11 @@ async function loadBuildings(force){
   const batches=[[SRC[0],SRC[1]],[SRC[2],SRC[3]]];
   for(const b of batches){
     try{
-      const c=await raceBatch(b,16000);
+      const c=await raceBatch(b,18000);
       if(mountBuildings(c)){
         $('loadChip').classList.remove('show');
-        setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<2200000)localStorage.setItem(CITY_KEY,s);}catch(e){}},900);
-        toast('ok','🏙','Кварталы построены',bldCount+' домов поднялись в объём.');
+        setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<1800000)localStorage.setItem(CITY_KEY,s);}catch(e){}},900);
+        toast('ok','🏙','Кварталы построены',bldCount+' домов. Объём виден при приближении.');
         return;
       }
     }catch(e){}
@@ -687,7 +693,7 @@ async function loadBuildings(force){
 
 /* ============ ОВЕРЛЕИ ============ */
 function circleGeo(lng,lat,r,steps){
-  steps=steps||48;const dx=r/(111320*Math.cos(lat*Math.PI/180)),dy=r/110540,c=[];
+  steps=steps||40;const dx=r/(111320*Math.cos(lat*Math.PI/180)),dy=r/110540,c=[];
   for(let i=0;i<=steps;i++){const a=i/steps*Math.PI*2;c.push([lng+dx*Math.cos(a),lat+dy*Math.sin(a)]);}
   return {type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}]};
 }
@@ -704,8 +710,12 @@ function set3d(on){
   S.st.d3=on;save();
   $('tgl3d').setAttribute('aria-pressed',on);$('fab3d').classList.toggle('on',on);
   if(map&&styleReady){
-    const v=(id,val)=>{try{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',val);}catch(e){}};
-    v('bld-x',on?'visible':'none');v('bld-f',on?'none':'visible');v('bld-e',on?'none':'visible');
+    const vis=(id,val)=>{try{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',val);}catch(e){}};
+    try{
+      if(on){map.setLayerZoomRange('bld-x',BLD_MINZ,24);map.setLayerZoomRange('bld-f',0,BLD_MINZ);}
+      else{map.setLayerZoomRange('bld-f',0,24);}
+    }catch(e){}
+    vis('bld-x',on?'visible':'none');
     map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
   }
 }
@@ -747,8 +757,8 @@ function setPlayer(lat,lng,a){
   if(playerMk)playerMk.setLngLat([lng,lat]);
   updateAcc();sense();updateHUD();
 }
-function focusPlace(p,z){if(map)map.flyTo({center:[p.lng,p.lat],zoom:z||17,duration:700,essential:true});}
-function focusPlayer(){if(map)map.flyTo({center:[player.lng,player.lat],zoom:Math.max(map.getZoom(),16.6),duration:650,essential:true});}
+function focusPlace(p,z){goTo(p.lat,p.lng,z||17);}
+function focusPlayer(){goTo(player.lat,player.lng,Math.max(map.getZoom(),16.6));}
 
 /* ============ ЧУТЬЁ ============ */
 let sensing=false,zonePlace=null,nearest=null,lastZonePing=0,lastTick=0;
@@ -769,17 +779,11 @@ function sense(){
   refreshPins();drawZone();
 }
 function updateOrb(){
-  const orb=$('orb');
-  const p=zonePlace||nearest;
-  if(!p){orb.classList.remove('show','hot');return;}
-  const d=dist(p),r=radiusOf(p),ratio=d/r;
-  if(ratio>3.2){orb.classList.remove('show','hot');return;}
+  const orb=$('orb'),p=zonePlace;
+  if(!p){orb.classList.remove('show');return;}
   orb.classList.add('show');
-  orb.classList.toggle('hot',ratio<=1);
   $('orbName').textContent=p.n;
-  $('orbHint').textContent=ratio<=1?'ОТКРЫТЬ ДОСЬЕ · '+fmtD(d):'ЧИТЬЁ · '+fmtD(d);
-  const prog=clamp(1-(ratio-1)/2.2,0,1);
-  $('orbProg').style.strokeDashoffset=352*(1-(ratio<=1?1:prog));
+  $('orbHint').textContent='СОБРАТЬ И ОТКРЫТЬ · '+fmtD(dist(p));
 }
 function drawZone(){
   if(!map||!map.getSource('zone'))return;
@@ -816,7 +820,6 @@ function collect(p){
   SND.thwip();setTimeout(SND.chime,120);vib([0,35,30,60]);
   burstAt(p.lat,p.lng,CATS[p.cat].c);floatXP(p.lat,p.lng,'+'+gain);
   refreshPins();renderJournal();sense();updateHUD();checkBadges();save();
-  if(detailId===p.id)renderDetail(p);
   toast('ok','🕸','Находка в журнале!',p.n+' · +'+gain+' XP');
 }
 function addXP(n){const b=lvl();S.xp+=n;const a=lvl();
@@ -934,7 +937,10 @@ head.addEventListener('pointermove',e=>{if(drag)dMove(e.clientY);});
 head.addEventListener('pointerup',e=>dEnd(e.target));
 head.addEventListener('pointercancel',()=>{if(drag){drag=null;apply(SH.pos,true);}});
 $('peekToggle').addEventListener('click',e=>{e.stopPropagation();SND.click();apply(SH.pos==='peek'?'half':'peek',true);});
-$('orbBtn').addEventListener('click',()=>{const p=zonePlace||nearest;if(p){SND.click();openDetail(p.id);}});
+$('orbBtn').addEventListener('click',()=>{
+  const p=zonePlace;if(!p)return;
+  SND.click();collect(p);openDetail(p.id);
+});
 let bd=null;
 body.addEventListener('touchstart',e=>{if(body.scrollTop<=0&&e.touches.length===1)bd={y0:e.touches[0].clientY,on:false};},{passive:true});
 body.addEventListener('touchmove',e=>{
@@ -973,7 +979,7 @@ function renderDetail(p){
   '<div style="display:flex;flex-direction:column;gap:8px">'+
   (f?'':'<button class="btn btn-red" id="dCollect">🕸 Зафиксировать находку</button>')+
   '<button class="btn btn-blue" id="dShow">🗺 Показать на карте</button></div></div>';
-  const dc=$('dCollect');if(dc)dc.onclick=()=>collect(p);
+  const dc=$('dCollect');if(dc)dc.onclick=()=>{collect(p);};
   $('dShow').onclick=()=>{apply('peek',true);setTimeout(()=>focusPlace(p,18),120);};
   updateDetailLive();
 }
@@ -1038,7 +1044,7 @@ $('testOff').onclick=()=>setTest(false);
 $('testJump').onclick=()=>{
   let n=null,nd=1e9;SEEDS.forEach(p=>{if(!found(p.id)){const d=dist(p);if(d<nd){nd=d;n=p;}}});
   if(!n){toast('sense','🏆','Всё собрано','Ненайденных точек нет.');return;}
-  setPlayer(n.lat,n.lng,0);focusPlace(n,18);SND.click();
+  setPlayer(n.lat,n.lng,0);goTo(n.lat,n.lng,17.4);SND.click();
 };
 
 /* ============ НАСТРОЙКИ ============ */
@@ -1063,7 +1069,7 @@ $('reloadMap').onclick=async()=>{
   lastCity=null;
   provider=await pickProvider();
   map.setStyle(baseStyle(provider),{diff:false});
-  map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();syncTilt();loadBuildings(true);});
+  map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();tiltHeavy();loadBuildings(true);});
 };
 function randomTarget(){SND.click();const un=SEEDS.filter(p=>!found(p.id)),pool=un.length?un:SEEDS;
   const p=pool[Math.floor(Math.random()*pool.length)];openDetail(p.id);}
@@ -1121,37 +1127,38 @@ function boot(){
   $('loadChip').classList.add('show');
   try{
     map=new maplibregl.Map({container:'map',attributionControl:false,style:baseStyle(PROVIDERS[0]),
-      center:[37.8005,55.7995],zoom:16.2,pitch:S.st.d3?45:0,bearing:0,
-      maxPitch:58,minZoom:14.4,maxZoom:19,
-      maxBounds:[[37.762,55.774],[37.842,55.830]],
-      dragRotate:true,touchZoomRotate:true,antialias:true});
+      center:[37.8005,55.7995],zoom:16.4,pitch:S.st.d3?45:0,bearing:0,
+      maxPitch:55,minZoom:14.6,maxZoom:19,
+      maxBounds:[[37.770,55.780],[37.832,55.824]],
+      dragRotate:true,touchZoomRotate:true,antialias:false,refreshExpiredTiles:false});
   }catch(e){$('bootError').classList.add('show');return;}
   map.on('error',()=>{});
   map.on('click',e=>{
     if(testMode){setPlayer(e.lngLat.lat,e.lngLat.lng,0);SND.click();return;}
     if(SH.pos!=='peek')apply('peek',true);
   });
-  map.on('zoom',syncTilt);map.on('pitch',syncTilt);map.on('rotate',syncTilt);
+  map.on('zoom',tiltLight);map.on('pitch',tiltLight);map.on('rotate',tiltLight);
+  map.on('zoomend',tiltHeavy);map.on('pitchend',tiltHeavy);map.on('moveend',tiltHeavy);
   map.on('idle',()=>{$('loadChip').classList.remove('show');});
   map.on('load',async()=>{
     const pel=document.createElement('div');pel.className='player-wrap';
     pel.innerHTML='<div class="player"><div class="wave"></div><svg class="arcs" viewBox="0 0 40 22"><path d="M12 18 A10 10 0 0 1 28 18"/><path d="M8 14 A15 15 0 0 1 32 14"/><path d="M4 10 A20 20 0 0 1 36 10"/></svg><div class="core"><svg viewBox="0 0 24 24"><path d="'+SPIDER+'"/><ellipse cx="12" cy="9" rx="2" ry="2.4" fill="#fff" stroke="none"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2" fill="#fff" stroke="none"/></svg></div></div>';
     playerMk=new maplibregl.Marker({element:pel,anchor:'center'}).setLngLat([player.lng,player.lat]).addTo(map);
-    buildMarkers();styleReady=true;setupOverlays();sense();updateHUD();syncTilt();
+    buildMarkers();styleReady=true;setupOverlays();sense();updateHUD();tiltHeavy();
     try{map.setPadding({top:0,left:0,right:0,bottom:Math.round(visibleSheet())});}catch(e){}
-    loadBuildings(false);
+    setTimeout(()=>loadBuildings(false),500);
     const p=await pickProvider();
     if(p.id!==provider.id){provider=p;map.setStyle(baseStyle(p),{diff:false});
-      map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();syncTilt();
+      map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();tiltHeavy();
         if(lastCity)mountBuildings(lastCity);});}
   });
-  setTimeout(()=>{if(map)map.resize();measure();apply(SH.pos,false);sense();updateHUD();syncTilt();},400);
+  setTimeout(()=>{if(map)map.resize();measure();apply(SH.pos,false);sense();updateHUD();tiltHeavy();},400);
   setInterval(()=>{sense();updateHUD();if(S.walk>0)save();},1200);
   setInterval(radar,220);
   window.addEventListener('resize',()=>{sizeFx();if(map)map.resize();measure();apply(SH.pos,false);});
   if(!S.seen){S.seen=true;save();
     setTimeout(()=>toast('sense','🕷','Измайлово на связи','Включи GPS справа внизу — чутьё поведёт к находкам.'),1400);
-    setTimeout(()=>toast('gold','🕸','Знак чутья в центре','Подходишь к объекту — он загорается. Тапни по нему, чтобы прочесть досье.'),5600);
+    setTimeout(()=>toast('gold','🕸','Знак чутья','Появляется только в зоне сбора. Один тап — находка в журнале и досье открыто.'),5600);
   }
 }
 boot();
