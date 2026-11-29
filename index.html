@@ -370,7 +370,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <div class="note"><b style="color:var(--cyan)">Крупный</b> — дом, парк: <b>100 м</b><br>
           <b style="color:var(--amber)">Средний</b> — панно, памятник: <b>50 м</b><br>
           <b style="color:var(--magenta)">Малый</b> — граффити, деталь: <b>25 м</b><br>
-          <span style="opacity:.8">Дома приходят одним пакетом на район, но объём рисуется только вблизи: на общем плане геометрия отцеплена, поэтому карта не виснет.</span></div>
+          <span style="opacity:.8">Дома качаются один раз и навсегда ложатся в память телефона. Объём рисуется только вблизи: на общем плане геометрия отцеплена, поэтому карта не виснет.</span></div>
         </div>
         <button class="btn" id="randomBtn2">🎲 Случайная цель</button>
         <button class="btn btn-danger" id="resetBtn">↺ Сбросить прогресс</button>
@@ -541,7 +541,7 @@ function tiltHeavy(){
   document.documentElement.dataset.far=z<15.7?'1':'0';
   document.documentElement.style.setProperty('--mks',z<15?'.72':z<15.8?'.86':'1');
   tiltLight();
-  detachIfFar(z);
+  pushBldSafe(z);
 }
 function goTo(lat,lng,zoom){
   if(!map)return;
@@ -551,86 +551,54 @@ function goTo(lat,lng,zoom){
   else map.flyTo(Object.assign({duration:650,essential:true},opt));
 }
 
-/* ============ ДОМА: один пакет на район, как в рабочей версии ============ */
-const CITY_KEY='sledopyt_bld_v15';
-const BBOXQ='55.786,37.780,55.818,37.822';
+/* ============ ДОМА ============ */
+const BBOXQ='55.7925,37.7955,55.8125,37.8085';
 const OPQ='[out:json][timeout:30];way["building"]('+BBOXQ+');out geom;';
+const OSM_API='https://api.openstreetmap.org/api/0.6/map.json?bbox=37.7955,55.7925,37.8085,55.8125';
 const EXT_MINZ=15.2,FLAT_MINZ=13.0,DETACH_Z=12.6;
-const MAX_RINGS=2600,MAX_VERTS=22000,MIN_AREA=25,DP_EPS=1.4e-5,MAX_PTS=12;
 const ENDPOINTS=[
   {u:'https://overpass-api.de/api/interpreter',post:true},
   {u:'https://maps.mail.ru/osm/tools/overpass/api/interpreter',post:true},
   {u:'https://overpass.kumi.systems/api/interpreter',post:true},
-  {u:'https://overpass-api.de/api/interpreter',post:false}
+  {u:OSM_API,post:false}
 ];
-function dp(pts,eps){
-  const n=pts.length;if(n<=4)return pts;
-  const keep=new Uint8Array(n);keep[0]=1;keep[n-1]=1;
-  const st=[[0,n-1]];
-  while(st.length){
-    const seg=st.pop(),a=seg[0],b=seg[1];
-    const ax=pts[a][0],ay=pts[a][1],bx=pts[b][0],by=pts[b][1];
-    const dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1e-12;
-    let maxD=-1,idx=-1;
-    for(let i=a+1;i<b;i++){
-      const d=Math.abs((pts[i][0]-ax)*dy-(pts[i][1]-ay)*dx)/len;
-      if(d>maxD){maxD=d;idx=i;}
-    }
-    if(maxD>eps&&idx>0){keep[idx]=1;st.push([a,idx],[idx,b]);}
-  }
-  const out=[];for(let i=0;i<n;i++)if(keep[i])out.push(pts[i]);
-  return out;
-}
-function capPts(p,m){
-  if(p.length<=m)return p;
-  const out=[p[0]],step=(p.length-1)/(m-1);
-  for(let i=1;i<m-1;i++)out.push(p[Math.round(i*step)]);
-  out.push(p[p.length-1]);return out;
-}
-function areaM2(flat){
-  const n=flat.length/2;if(n<3)return 0;
-  const kx=111320*Math.cos(flat[1]*Math.PI/180),ky=110540;let a=0;
-  for(let i=0;i<n;i++){const j=(i+1)%n;
-    a+=(flat[i*2]*kx)*(flat[j*2+1]*ky)-(flat[j*2]*kx)*(flat[i*2+1]*ky);}
-  return Math.abs(a/2);
-}
-function heightOf(tags,i){
-  let h=parseFloat(tags&&tags.height);
-  if(!isFinite(h)||h<=0){const lv=parseFloat(tags&&tags['building:levels']);h=(isFinite(lv)&&lv>0)?lv*3.1:(12+(i*7)%9*4);}
-  return Math.round(clamp(h,7,72));
-}
-function parseBuildings(j){
-  const r=[],h=[];let verts=0,i=0;
-  const els=(j&&j.elements)||[];
-  for(let k=0;k<els.length;k++){
-    const el=els[k];
-    if(el.type!=='way'||!el.geometry)continue;
-    if(r.length>=MAX_RINGS||verts>=MAX_VERTS)break;
-    let pts=[],pl=null,pg=null;
-    for(const q of el.geometry){
-      if(!q)continue;
-      const la=Math.round(q.lat*1e5)/1e5,lo=Math.round(q.lon*1e5)/1e5;
-      if(pl!==null&&Math.abs(la-pl)<1e-5&&Math.abs(lo-pg)<1e-5)continue;
-      pts.push([lo,la]);pl=la;pg=lo;
-    }
-    if(pts.length<4)continue;
-    if(pts[0][0]!==pts[pts.length-1][0]||pts[0][1]!==pts[pts.length-1][1])pts.push([pts[0][0],pts[0][1]]);
-    pts=capPts(dp(pts,DP_EPS),MAX_PTS);
-    if(pts.length<4)continue;
-    const flat=new Array(pts.length*2);
-    for(let m=0;m<pts.length;m++){flat[m*2]=pts[m][0];flat[m*2+1]=pts[m][1];}
-    if(areaM2(flat)<MIN_AREA)continue;
-    r.push(flat);h.push(heightOf(el.tags,i));verts+=pts.length;i++;
-  }
-  return {r:r,h:h};
-}
-function fetchOnce(ep,ms){
-  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),ms);
-  const opts={signal:ctrl.signal};let url=ep.u;
-  if(ep.post){opts.method='POST';opts.headers={'Content-Type':'application/x-www-form-urlencoded'};opts.body='data='+encodeURIComponent(OPQ);}
-  else{url=ep.u+'?data='+encodeURIComponent(OPQ);}
-  return fetch(url,opts).then(r=>{clearTimeout(t);if(!r.ok)throw new Error('http '+r.status);return r.json();},
-    e=>{clearTimeout(t);throw e;});
+/* Разбор ответа в отдельном потоке — главный поток не виснет. */
+const WORKER_SRC=[
+ 'function dp(pts,eps){var n=pts.length;if(n<=4)return pts;var keep=new Uint8Array(n);keep[0]=1;keep[n-1]=1;var st=[[0,n-1]];',
+ 'while(st.length){var seg=st.pop(),a=seg[0],b=seg[1];var ax=pts[a][0],ay=pts[a][1],bx=pts[b][0],by=pts[b][1];',
+ 'var dx=bx-ax,dy=by-ay,len=Math.sqrt(dx*dx+dy*dy)||1e-12;var maxD=-1,idx=-1;',
+ 'for(var i=a+1;i<b;i++){var d=Math.abs((pts[i][0]-ax)*dy-(pts[i][1]-ay)*dx)/len;if(d>maxD){maxD=d;idx=i;}}',
+ 'if(maxD>eps&&idx>0){keep[idx]=1;st.push([a,idx],[idx,b]);}}var out=[];for(var k=0;k<n;k++)if(keep[k])out.push(pts[k]);return out;}',
+ 'function capPts(p,m){if(p.length<=m)return p;var out=[p[0]],step=(p.length-1)/(m-1);for(var i=1;i<m-1;i++)out.push(p[Math.round(i*step)]);out.push(p[p.length-1]);return out;}',
+ 'function areaM2(f){var n=f.length/2;if(n<3)return 0;var kx=111320*Math.cos(f[1]*Math.PI/180),ky=110540,a=0;',
+ 'for(var i=0;i<n;i++){var j=(i+1)%n;a+=(f[i*2]*kx)*(f[j*2+1]*ky)-(f[j*2]*kx)*(f[i*2+1]*ky);}return Math.abs(a/2);}',
+ 'function heightOf(tags,i){var h=parseFloat(tags&&tags.height);if(!isFinite(h)||h<=0){var lv=parseFloat(tags&&tags["building:levels"]);h=(isFinite(lv)&&lv>0)?lv*3.1:(12+(i*7)%9*4);}return Math.round(Math.min(72,Math.max(7,h)));}',
+ 'function push(r,h,pts,tags,i,MR,MV,verts){if(pts.length<4)return verts;if(pts[0][0]!==pts[pts.length-1][0]||pts[0][1]!==pts[pts.length-1][1])pts.push([pts[0][0],pts[0][1]]);',
+ 'pts=capPts(dp(pts,1.4e-5),12);if(pts.length<4)return verts;var flat=new Array(pts.length*2);',
+ 'for(var m=0;m<pts.length;m++){flat[m*2]=pts[m][0];flat[m*2+1]=pts[m][1];}if(areaM2(flat)<25)return verts;',
+ 'r.push(flat);h.push(heightOf(tags,i));return verts+pts.length;}',
+ 'self.onmessage=function(e){var MR=2600,MV=22000,r=[],h=[],verts=0,i=0;var j;try{j=JSON.parse(e.data);}catch(err){self.postMessage({r:r,h:h});return;}',
+ 'var els=(j&&j.elements)||[];var nodes=null;',
+ 'if(els.length&&els[0].type==="node"){nodes={};for(var q=0;q<els.length;q++){if(els[q].type==="node")nodes[els[q].id]=[els[q].lon,els[q].lat];}}',
+ 'for(var k=0;k<els.length;k++){var el=els[k];if(el.type!=="way")continue;if(!el.geometry&&(!nodes||!el.nodes||!(el.tags&&el.tags.building)))continue;',
+ 'if(r.length>=MR||verts>=MV)break;var pts=[],pl=null,pg=null;',
+ 'if(el.geometry){for(var g=0;g<el.geometry.length;g++){var q2=el.geometry[g];if(!q2)continue;var la=Math.round(q2.lat*1e5)/1e5,lo=Math.round(q2.lon*1e5)/1e5;',
+ 'if(pl!==null&&Math.abs(la-pl)<1e-5&&Math.abs(lo-pg)<1e-5)continue;pts.push([lo,la]);pl=la;pg=lo;}}',
+ 'else{if(!el.tags||!el.tags.building)continue;for(var g2=0;g2<el.nodes.length;g2++){var nd=nodes[el.nodes[g2]];if(!nd)continue;',
+ 'var la2=Math.round(nd[1]*1e5)/1e5,lo2=Math.round(nd[0]*1e5)/1e5;if(pl!==null&&Math.abs(la2-pl)<1e-5&&Math.abs(lo2-pg)<1e-5)continue;pts.push([lo2,la2]);pl=la2;pg=lo2;}}',
+ 'verts=push(r,h,pts,el.tags,i,MR,MV,verts);i++;}',
+ 'self.postMessage({r:r,h:h});};'
+].join('\n');
+let workerURL=null;
+function getWorkerURL(){if(!workerURL){workerURL=URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'}));}return workerURL;}
+function parseInWorker(text){
+  return new Promise((resolve,reject)=>{
+    let w;try{w=new Worker(getWorkerURL());}catch(e){reject(e);return;}
+    const t=setTimeout(()=>{w.terminate();reject(new Error('parse timeout'));},10000);
+    w.onmessage=e=>{clearTimeout(t);w.terminate();resolve(e.data);};
+    w.onerror=ev=>{clearTimeout(t);w.terminate();reject(ev.error||new Error('worker error'));};
+    w.postMessage(text);
+  });
 }
 function geoFrom(c){
   const feats=new Array(c.r.length);
@@ -642,7 +610,7 @@ function geoFrom(c){
   return {type:'FeatureCollection',features:feats};
 }
 const EMPTYFC={type:'FeatureCollection',features:[]};
-let bldFC=null,bldCount=0,bldReady=false,detached=false,lastCity=null;
+let bldFC=null,bldCount=0,bldReady=false,detached=false;
 function createBldLayers(){
   if(!map)return;
   const P=pal();
@@ -653,24 +621,17 @@ function createBldLayers(){
     paint:{'fill-extrusion-color':P.bld,'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,
       'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}},before);
   if(!map.getLayer('bld-e'))map.addLayer({id:'bld-e',type:'line',source:'bld',paint:{'line-color':P.edge,'line-width':.7,'line-opacity':.9}},before);
-  try{
-    map.setLayerZoomRange('bld-x',EXT_MINZ,24);
-    map.setLayerZoomRange('bld-f',FLAT_MINZ,EXT_MINZ);
-    map.setLayerZoomRange('bld-e',FLAT_MINZ,EXT_MINZ);
-  }catch(e){}
+  applyBldRanges();
   bldReady=true;
-  if(bldFC)pushBld();
+  pushBldSafe(map.getZoom());
 }
-function pushBld(){
-  if(!map||!bldReady)return;
-  const src=map.getSource('bld');if(!src)return;
-  const z=map.getZoom();
-  const wantEmpty=z<DETACH_Z;
-  if(wantEmpty&&!detached){src.setData(EMPTYFC);detached=true;return;}
-  if(!wantEmpty&&detached){detached=false;}
-  if(!detached&&bldFC)src.setData(bldFC);
+function applyBldRanges(){
+  if(!map)return;
+  try{
+    if(S.st.d3){map.setLayerZoomRange('bld-x',EXT_MINZ,24);map.setLayerZoomRange('bld-f',FLAT_MINZ,EXT_MINZ);map.setLayerZoomRange('bld-e',FLAT_MINZ,EXT_MINZ);}
+    else{map.setLayerZoomRange('bld-x',99,99);map.setLayerZoomRange('bld-f',FLAT_MINZ,24);map.setLayerZoomRange('bld-e',FLAT_MINZ,24);}
+  }catch(e){}
 }
-function detachIfFar(z){pushBldSafe(z);}
 function pushBldSafe(z){
   if(!map||!bldReady||!bldFC)return;
   const src=map.getSource('bld');if(!src)return;
@@ -679,31 +640,48 @@ function pushBldSafe(z){
 }
 function mountBuildings(c){
   if(!map||!bldReady||!c||!c.r||!c.r.length)return false;
-  bldFC=geoFrom(c);lastCity=c;bldCount=c.r.length;
-  detached=false;
+  bldFC=geoFrom(c);bldCount=c.r.length;detached=false;
   const src=map.getSource('bld');
   if(src)src.setData(map.getZoom()<DETACH_Z?(detached=true,EMPTYFC):bldFC);
   $('bldStatus').textContent='дома района · '+bldCount+' контуров';
   return true;
 }
+/* IndexedDB: постоянное хранилище домов без лимитов localStorage. */
+function idbOpen(){return new Promise((res,rej)=>{
+  const rq=indexedDB.open('sledopyt_db',1);
+  rq.onupgradeneeded=()=>{if(!rq.result.objectStoreNames.contains('kv'))rq.result.createObjectStore('kv');};
+  rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error);});}
+async function idbGet(k){try{const db=await idbOpen();return await new Promise((res,rej)=>{
+  const tx=db.transaction('kv','readonly');const rq=tx.objectStore('kv').get(k);
+  rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>rej(rq.error);});}catch(e){return null;}}
+async function idbSet(k,v){try{const db=await idbOpen();await new Promise((res,rej)=>{
+  const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=rej;});}catch(e){}}
+function fetchOnce(ep,ms){
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),ms);
+  const opts={signal:ctrl.signal};let url=ep.u;
+  if(ep.post){opts.method='POST';opts.headers={'Content-Type':'application/x-www-form-urlencoded'};opts.body='data='+encodeURIComponent(OPQ);}
+  return fetch(url,opts).then(r=>{clearTimeout(t);if(!r.ok)throw new Error('http '+r.status);return r.text();},
+    e=>{clearTimeout(t);throw e;});
+}
 async function loadBuildings(force){
   if(!map)return;
   if(!force){
-    try{const raw=localStorage.getItem(CITY_KEY);
-      if(raw){const c=JSON.parse(raw);
-        if(c&&c.r&&c.r.length){createBldLayersIfNeeded();if(mountBuildings(c))return;}}}catch(e){}
+    const cached=await idbGet('city');
+    if(cached&&cached.r&&cached.r.length){createBldLayersIfNeeded();if(mountBuildings(cached))return;}
+    try{const raw=localStorage.getItem('sledopyt_bld_old');
+      if(raw){const c=JSON.parse(raw);if(c&&c.r&&c.r.length){createBldLayersIfNeeded();if(mountBuildings(c)){idbSet('city',c);return;}}}}catch(e){}
   }
   $('bldStatus').textContent='качаем дома района…';
   $('loadTxt').textContent='Строим объёмные дома…';$('loadChip').classList.add('show');
   for(const ep of ENDPOINTS){
     try{
-      const j=await fetchOnce(ep,30000);
-      const c=parseBuildings(j);
-      if(c&&c.r.length){
+      const text=await fetchOnce(ep,30000);
+      const c=await parseInWorker(text);
+      if(c&&c.r&&c.r.length){
         createBldLayersIfNeeded();
         if(mountBuildings(c)){
           $('loadChip').classList.remove('show');
-          setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<1600000)localStorage.setItem(CITY_KEY,s);}catch(e){}},1500);
+          idbSet('city',c);
           toast('ok','🏙','Дома района на месте',bldCount+' контуров. Объём включается вблизи.');
           return;
         }
@@ -718,11 +696,8 @@ function set3d(on){
   S.st.d3=on;save();
   $('tgl3d').setAttribute('aria-pressed',on);$('fab3d').classList.toggle('on',on);
   if(map&&styleReady){
-    try{
-      if(on){map.setLayerZoomRange('bld-x',EXT_MINZ,24);map.setLayerZoomRange('bld-f',FLAT_MINZ,EXT_MINZ);map.setLayerZoomRange('bld-e',FLAT_MINZ,EXT_MINZ);}
-      else{map.setLayerZoomRange('bld-x',99,99);map.setLayerZoomRange('bld-f',FLAT_MINZ,24);map.setLayerZoomRange('bld-e',FLAT_MINZ,24);}
-      if(map.getLayer('bld-x'))map.setLayoutProperty('bld-x','visibility',on?'visible':'none');
-    }catch(e){}
+    applyBldRanges();
+    try{if(map.getLayer('bld-x'))map.setLayoutProperty('bld-x','visibility',on?'visible':'none');}catch(e){}
     map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
   }
 }
@@ -1098,7 +1073,6 @@ $('sensRange').addEventListener('input',e=>{S.st.sens=+e.target.value;
   save();sense();updateHUD();if(detailId)renderDetail(byId(detailId));});
 $('reloadMap').onclick=()=>{
   SND.click();
-  try{localStorage.removeItem(CITY_KEY);}catch(e){}
   bldFC=null;detached=false;
   loadBuildings(true);
 };
