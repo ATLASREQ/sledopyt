@@ -22,7 +22,7 @@
   --red:#ff2e4d;--red-deep:#c1122f;--blue:#2f7bff;--cyan:#3fc1ff;--amber:#ffb62e;
   --green:#3ee08b;--magenta:#ff4d9d;--violet:#a883ff;--gold:#ffcf5c;
   --fd:'Russo One',system-ui,sans-serif;--fb:'Rubik',system-ui,sans-serif;
-  --peek:120px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --peek:120px;--mks:1;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
 }
 html[data-theme="day"]{
   --bg0:#e7e1d0;--bg1:#f4efe2;--bg2:#fffdf7;--surface:rgba(255,253,247,.95);--surface2:#fff;
@@ -41,6 +41,7 @@ input,select,textarea{font-family:var(--fb);color:var(--ink)}
 ::-webkit-scrollbar{width:6px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--red)}
 
 #app{position:fixed;inset:0;overflow:hidden;background:var(--bg0)}
 @media(min-width:760px){
@@ -52,14 +53,15 @@ input,select,textarea{font-family:var(--fb);color:var(--ink)}
 .maplibregl-map{font-family:var(--fb)}
 .maplibregl-canvas{outline:none}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
-#horizon{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .5s;
-  background:linear-gradient(180deg,rgba(63,193,255,.13),rgba(63,193,255,.03) 26%,transparent 46%)}
-html[data-3d="1"] #horizon{opacity:1}
+#sky{position:absolute;left:0;right:0;top:0;height:34%;z-index:2;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:linear-gradient(180deg,#050a14 4%,rgba(9,22,42,.86) 42%,rgba(20,52,86,.22) 78%,transparent)}
+html[data-theme="day"] #sky{background:linear-gradient(180deg,#e7e1d0 4%,rgba(231,225,208,.8) 45%,transparent)}
+html[data-tilt="1"] #sky{opacity:1}
 #fx{position:absolute;inset:0;z-index:6;pointer-events:none}
 #vignette{position:absolute;inset:0;z-index:5;pointer-events:none;transition:box-shadow .35s}
-#vignette.warm{box-shadow:inset 0 0 80px 10px rgba(255,182,46,.16)}
+#vignette.warm{box-shadow:inset 0 0 80px 10px rgba(255,182,46,.15)}
 #vignette.on{animation:sensePulse 1.05s ease-in-out infinite}
-@keyframes sensePulse{0%,100%{box-shadow:inset 0 0 80px 10px rgba(255,46,77,.22)}50%{box-shadow:inset 0 0 150px 34px rgba(255,46,77,.6)}}
+@keyframes sensePulse{0%,100%{box-shadow:inset 0 0 80px 10px rgba(255,46,77,.2)}50%{box-shadow:inset 0 0 150px 32px rgba(255,46,77,.55)}}
 #grain{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:.04;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
 
@@ -70,30 +72,42 @@ html[data-3d="1"] #horizon{opacity:1}
 #loadChip i{width:12px;height:12px;border-radius:50%;border:2px solid var(--cyan);border-top-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-#senseAlert{position:absolute;z-index:26;top:calc(var(--sat) + 10px);left:10px;right:10px;display:flex;align-items:center;gap:10px;
-  padding:10px 11px;border-radius:16px;background:linear-gradient(100deg,rgba(193,18,47,.96),rgba(12,18,34,.96));
-  border:1px solid var(--red);box-shadow:0 12px 34px rgba(255,46,77,.4);backdrop-filter:blur(12px);
-  transform:translateY(-150%);opacity:0;transition:transform .38s cubic-bezier(.2,1.3,.4,1),opacity .3s}
-#senseAlert.show{transform:none;opacity:1;animation:alertGlow 1.15s ease-in-out infinite}
-@keyframes alertGlow{50%{box-shadow:0 12px 46px rgba(255,46,77,.75)}}
-.sa-ico{width:36px;height:36px;flex:none;border-radius:11px;background:rgba(0,0,0,.32);display:grid;place-items:center}
-.sa-ico svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;animation:saPulse .8s infinite}
-@keyframes saPulse{50%{transform:scale(1.16)}}
-.sa-txt{flex:1;min-width:0;color:#fff}
-.sa-txt b{display:block;font-family:var(--fd);font-size:13px;letter-spacing:.1em}
-.sa-txt span{display:block;font-size:11px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-#saBtn{flex:none;height:40px;padding:0 14px;border-radius:12px;font-family:var(--fd);font-size:11.5px;color:var(--red-deep);background:#fff}
-#saBtn:active{transform:scale(.94)}
+/* центральный знак чутья */
+#orb{position:absolute;z-index:24;left:50%;bottom:calc(var(--peek) + 74px);
+  display:flex;flex-direction:column;align-items:center;gap:9px;opacity:0;pointer-events:none;
+  transform:translateX(-50%) scale(.55);transition:opacity .3s,transform .38s cubic-bezier(.2,1.4,.4,1),bottom .3s}
+#orb.show{opacity:1;pointer-events:auto;transform:translateX(-50%) scale(.82)}
+#orb.hot{transform:translateX(-50%) scale(1)}
+#orbBtn{position:relative;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 34% 28%,#ffb62e,#b06a00);border:3px solid rgba(255,255,255,.9);
+  box-shadow:0 10px 34px rgba(0,0,0,.6),0 0 26px rgba(255,182,46,.5);transition:.25s}
+#orb.hot #orbBtn{background:radial-gradient(circle at 34% 28%,#ff4d68,#a80d24);
+  box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 40px rgba(255,46,77,.85);animation:orbBeat 1.15s ease-in-out infinite}
+@keyframes orbBeat{50%{box-shadow:0 12px 44px rgba(0,0,0,.6),0 0 62px rgba(255,46,77,1)}}
+#orbBtn:active{transform:scale(.93)}
+#orbBtn .glyph{width:52px;height:52px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+#orbBtn .ripple{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,255,255,.55);opacity:0}
+#orb.hot #orbBtn .ripple{animation:orbRipple 1.6s ease-out infinite}
+#orb.hot #orbBtn .ripple:nth-child(2){animation-delay:.8s}
+@keyframes orbRipple{0%{transform:scale(.86);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+#orbRing{position:absolute;inset:-9px;transform:rotate(-90deg)}
+#orbRing .t{fill:none;stroke:rgba(0,0,0,.45);stroke-width:4}
+#orbRing .p{fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-dasharray:352;stroke-dashoffset:352;transition:stroke-dashoffset .35s}
+#orbCap{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 13px;border-radius:13px;
+  background:var(--surface);border:1px solid var(--line);backdrop-filter:blur(12px);max-width:270px}
+#orbName{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:244px}
+#orbHint{font-family:var(--fd);font-size:9.5px;letter-spacing:.12em;color:var(--amber)}
+#orb.hot #orbHint{color:var(--red)}
 
 .mk-wrap{cursor:pointer;will-change:transform}
-.pin{position:relative;display:grid;place-items:center;border-radius:50%;
+.pin{position:relative;display:grid;place-items:center;border-radius:50%;transform:scale(var(--mks));
   border:2.5px solid var(--bg0);box-shadow:0 4px 14px rgba(0,0,0,.6);transition:transform .2s,box-shadow .2s}
 .pin svg{width:56%;height:56%;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pin.L{width:40px;height:40px}.pin.M{width:33px;height:33px}.pin.S{width:27px;height:27px}
 .pin .halo{position:absolute;inset:-6px;border-radius:50%;border:2px solid currentColor;opacity:0}
 .pin.near .halo{animation:halo 1.6s ease-out infinite}
 @keyframes halo{0%{transform:scale(.75);opacity:.8}100%{transform:scale(1.9);opacity:0}}
-.pin.inzone{box-shadow:0 0 0 3px rgba(255,46,77,.6),0 0 24px rgba(255,46,77,.9);transform:scale(1.14)}
+.pin.inzone{box-shadow:0 0 0 3px rgba(255,46,77,.6),0 0 24px rgba(255,46,77,.9);transform:scale(calc(var(--mks) * 1.16))}
 .pin.inzone .halo{animation:halo .85s ease-out infinite;border-color:var(--red)}
 .pin.found{filter:saturate(.4) brightness(.8)}
 .pin .chk{position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:50%;background:var(--green);
@@ -101,10 +115,10 @@ html[data-3d="1"] #horizon{opacity:1}
 .pin.found .chk{display:grid}
 .pin .chk svg{width:9px;height:9px;stroke:#06130b;stroke-width:3.4}
 .pin.sel{box-shadow:0 0 0 3px var(--cyan),0 0 20px rgba(63,193,255,.7)}
-.pin.own{border-style:dashed}
 .plabel{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;
   font-size:9.5px;font-weight:700;color:var(--ink);text-shadow:0 1px 3px var(--bg0),0 0 6px var(--bg0);pointer-events:none}
-html[data-labels="0"] .plabel{display:none}
+html[data-labels="0"] .plabel,html[data-far="1"] .plabel{display:none}
+html[data-far="1"] .pin.inzone .plabel,html[data-far="1"] .pin.sel .plabel{display:block}
 .player-wrap{pointer-events:none}
 .player{position:relative;width:46px;height:46px;display:grid;place-items:center}
 .player .core{width:24px;height:24px;border-radius:50%;background:var(--red);border:2.5px solid #fff;
@@ -126,6 +140,9 @@ html[data-labels="0"] .plabel{display:none}
 .fab.hot{border-color:var(--red)}.fab.hot svg{stroke:var(--red)}
 .fab.on{border-color:var(--cyan);background:rgba(63,193,255,.14)}
 .fab.spin svg{animation:spin 1s linear infinite}
+#fabNorth .needle{transition:transform .12s linear;transform-origin:12px 12px}
+#fabNorth.off-north{border-color:var(--amber)}
+#fabNorth.off-north .needle{stroke:var(--amber)}
 
 #burstLayer{position:absolute;inset:0;z-index:18;pointer-events:none}
 .burst{position:absolute;font-family:var(--fd);font-size:29px;color:var(--red);transform:rotate(-8deg);
@@ -227,14 +244,13 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .btn-red{background:linear-gradient(120deg,var(--red),var(--red-deep));border:none;color:#fff}
 .btn-blue{background:linear-gradient(120deg,var(--blue),#1a4fd0);border:none;color:#fff}
 .btn-danger{border-color:var(--red);color:var(--red)}
-.btn2{display:flex;gap:8px}.btn2 .btn{flex:1}
 .note{font-size:11px;line-height:1.6;color:var(--faint);border:1px dashed var(--line);border-radius:11px;padding:10px}
 .credits{font-size:9.5px;line-height:1.6;color:var(--faint);text-align:center;padding:2px 4px 6px}
 .credits a{color:var(--dim);text-decoration:none;border-bottom:1px solid var(--line)}
 
 .overlay{position:absolute;inset:0;z-index:5;background:var(--bg1);display:none;flex-direction:column;overflow:hidden}
 .overlay.on{display:flex;animation:slideIn .3s cubic-bezier(.2,.9,.3,1)}
-@keyframes slideIn{from{opacity:0;transform:translateX(26px)}}
+@keyframes slideIn{from{opacity:0;transform:translateY(26px)}}
 .ohead{flex:none;display:flex;align-items:center;gap:9px;padding:10px 12px;border-bottom:1px solid var(--line-soft);background:var(--surface);touch-action:none}
 .ohead button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg1);display:grid;place-items:center;font-size:15px}
 .ohead b{font-family:var(--fd);font-size:12px;letter-spacing:.05em}
@@ -250,7 +266,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .dbody h2{font-family:var(--fd);font-size:19px;line-height:1.22}
 .daddr{font-size:12px;color:var(--dim);display:flex;gap:6px;align-items:flex-start}
 .daddr svg{width:14px;height:14px;stroke:var(--red);fill:none;stroke-width:2;flex:none;margin-top:1px}
-.dfact{font-size:13px;line-height:1.62;border-left:3px solid var(--red);padding-left:11px}
+.dfact{font-size:13.5px;line-height:1.65;border-left:3px solid var(--red);padding-left:11px}
 .dhint{display:flex;gap:9px;font-size:12px;line-height:1.5;color:var(--dim);border:1px dashed var(--line);border-radius:12px;padding:10px;background:var(--bg0)}
 .dhint svg{width:20px;height:20px;flex:none;stroke:var(--red);fill:none;stroke-width:1.6;stroke-linecap:round}
 .dmeter{background:var(--bg0);border:1px solid var(--line-soft);border-radius:12px;padding:10px 11px}
@@ -261,15 +277,6 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .dmtrack i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--red));border-radius:99px;transition:width .35s}
 .dmzone{font-size:10px;color:var(--faint);margin-top:6px}
 .dfound{display:flex;align-items:center;gap:9px;background:rgba(62,224,139,.12);border:1px solid var(--green);border-radius:12px;padding:11px;font-size:12.5px;color:var(--green);font-weight:600}
-.f-row{padding:0 13px;margin-bottom:11px}
-.f-row label{display:block;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
-.f-row input,.f-row select,.f-row textarea{width:100%;border-radius:11px;border:1px solid var(--line);background:var(--bg0);padding:11px;font-size:13px}
-.f-row textarea{min-height:70px;resize:vertical;line-height:1.5}
-#posLabel{font-size:11px;color:var(--faint);margin-top:7px}
-#posLabel.ok{color:var(--green);font-weight:600}
-#crosshair{position:absolute;z-index:19;left:50%;top:calc((100% - var(--peek)) / 2);transform:translate(-50%,-50%);display:none;pointer-events:none}
-#crosshair.show{display:block}
-#crosshair svg{width:54px;height:54px;stroke:var(--red);fill:none;stroke-width:2}
 
 #toasts{position:absolute;z-index:40;left:9px;right:66px;bottom:calc(var(--peek) + 12px);display:flex;flex-direction:column;gap:7px;transition:bottom .3s}
 .toast{display:flex;gap:9px;align-items:flex-start;background:var(--surface);backdrop-filter:blur(14px);
@@ -294,21 +301,24 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 <body>
 <div id="app">
   <div id="map"></div>
-  <div id="horizon"></div>
+  <div id="sky"></div>
   <canvas id="fx"></canvas>
   <div id="vignette"></div>
   <div id="grain"></div>
   <div id="burstLayer"></div>
-  <div id="loadChip"><i></i><span>Загружаем карту…</span></div>
-  <div id="crosshair"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="15"/><path d="M27 4v10M27 40v10M4 27h10M40 27h10"/><circle cx="27" cy="27" r="3" fill="currentColor"/></svg></div>
+  <div id="loadChip"><i></i><span id="loadTxt">Загружаем карту…</span></div>
 
-  <div id="senseAlert">
-    <div class="sa-ico"><svg viewBox="0 0 24 24"><path d="M12 12L5 5M12 12L3 10M12 12L4 16M12 12L7 20M12 12L19 5M12 12L21 10M12 12L20 16M12 12L17 20"/><ellipse cx="12" cy="9" rx="2" ry="2.4"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2"/></svg></div>
-    <div class="sa-txt"><b>ЧУТЬЁ!</b><span id="saSub">Объект рядом</span></div>
-    <button id="saBtn">СОБРАТЬ</button>
+  <div id="orb">
+    <button id="orbBtn" aria-label="Открыть досье находки">
+      <span class="ripple"></span><span class="ripple"></span>
+      <svg id="orbRing" viewBox="0 0 122 122"><circle class="t" cx="61" cy="61" r="56"/><circle class="p" id="orbProg" cx="61" cy="61" r="56"/></svg>
+      <svg class="glyph" viewBox="0 0 24 24"><path d="M12 12L5 5M12 12L3 10M12 12L4 16M12 12L7 20M12 12L19 5M12 12L21 10M12 12L20 16M12 12L17 20"/><ellipse cx="12" cy="9" rx="2" ry="2.4"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2"/></svg>
+    </button>
+    <div id="orbCap"><span id="orbName">Объект рядом</span><span id="orbHint">ЧИТЬЁ СЛАБОЕ</span></div>
   </div>
 
   <div id="fabs">
+    <button class="fab" id="fabNorth" aria-label="На север"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path class="needle" d="M12 5l3 8-3-2-3 2z" fill="currentColor" stroke="none"/></svg></button>
     <button class="fab" id="fab3d" aria-label="Объём"><svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/></svg></button>
     <button class="fab" id="fabRandom" aria-label="Случайная цель"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></button>
     <button class="fab" id="fabLocate" aria-label="Я здесь"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
@@ -362,13 +372,12 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <div class="set"><div class="lbl"><b>Звук и вибрация</b><span>сигнал чутья</span></div><button class="tgl" id="soundTgl" aria-pressed="true"></button></div>
           <div class="set" id="testRow" style="display:none"><div class="lbl"><b>Тестовый режим</b><span>тап по карте телепортирует</span></div><button class="tgl" id="testTgl" aria-pressed="false"></button></div>
         </div>
-        <button class="btn" id="reloadMap">↻ Перезагрузить карту</button>
+        <button class="btn" id="reloadMap">↻ Перезагрузить карту и дома</button>
         <div class="card"><h3>РАДИУСЫ</h3>
           <div class="note"><b style="color:var(--cyan)">Крупный</b> — дом, парк: <b>100 м</b><br>
           <b style="color:var(--amber)">Средний</b> — панно, памятник: <b>50 м</b><br>
           <b style="color:var(--magenta)">Малый</b> — граффити, деталь: <b>25 м</b></div>
         </div>
-        <button class="btn btn-red" id="addPointBtn">＋ Своя точка</button>
         <button class="btn" id="randomBtn2">🎲 Случайная цель</button>
         <button class="btn btn-danger" id="resetBtn">↺ Сбросить прогресс</button>
         <div class="credits">Данные карты © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a><br>Подложка Esri · рендер MapLibre</div>
@@ -377,23 +386,6 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
       <div class="overlay" id="detail">
         <div class="ohead"><button id="detailBack">←</button><b>ДОСЬЕ НАХОДКИ</b></div>
         <div class="obody" id="detailBody"></div>
-      </div>
-      <div class="overlay" id="addForm">
-        <div class="ohead"><button id="addCancel">←</button><b id="addTitle">НОВАЯ ТОЧКА</b></div>
-        <div class="obody">
-          <div style="height:11px"></div>
-          <div class="f-row"><label>Название *</label><input id="fName" maxlength="60" placeholder="Мурал во дворе на 9-й Парковой"></div>
-          <div class="f-row"><label>Категория</label><select id="fCat"></select></div>
-          <div class="f-row"><label>Размер · радиус</label><select id="fSize">
-            <option value="L">Крупный · 100 м</option><option value="M">Средний · 50 м</option><option value="S">Малый · 25 м</option>
-          </select></div>
-          <div class="f-row"><label>Что здесь интересного</label><textarea id="fDesc" maxlength="400" placeholder="Пара фактов или подсказка"></textarea></div>
-          <div class="f-row"><label>Позиция *</label>
-            <div class="btn2"><button class="btn" id="posCenter">🎯 Центр прицела</button><button class="btn" id="posNear">📍 Где я</button></div>
-            <div id="posLabel">Двигай карту под прицел</div>
-          </div>
-          <div class="f-row"><button class="btn btn-red" id="addSave" disabled>🕸 Сохранить</button></div>
-        </div>
       </div>
     </div>
   </section>
@@ -426,48 +418,48 @@ const CATS={
 const SPIDER='M12 12L5 5M12 12L3 10M12 12L4 16M12 12L7 20M12 12L19 5M12 12L21 10M12 12L20 16M12 12L17 20';
 const SEEDS=[
  {id:'p1',n:'Метро «Первомайская»',cat:'arch',size:'L',lat:55.79402,lng:37.79930,addr:'9-я Парковая ул., вестибюль',
-  fact:'Наземный вестибюль станции открылся в 1961 году, когда Арбатско-Покровская линия дотянулась до Измайлова. До этого поезда ходили до «Измайловской», а дальше пассажиров везли по наземной ветке.',
+  fact:'Наземный вестибюль станции открылся в 1961 году, когда Арбатско-Покровская линия дотянулась до Измайлова. До этого поезда ходили до «Измайловской», а дальше пассажиров везли по наземной ветке — редкий для Москвы случай наземного перегона метро.',
   hint:'Ищи широкий стеклянный портал у развилки бульвара — от него начинается маршрут на север.'},
  {id:'p2',n:'Сиреневый сад',cat:'park',size:'L',lat:55.79950,lng:37.80650,addr:'Сиреневый бульвар',
-  fact:'Сад заложен в 1950-х на основе коллекции селекционера Леонида Колесникова. Десятки сортов сирени, пик цветения — вторая половина мая.',
+  fact:'Сад заложен в 1950-х на основе коллекции селекционера Леонида Колесникова. Десятки сортов сирени, пик цветения — вторая половина мая, и тогда запах слышно за квартал.',
   hint:'Заходи со стороны бульвара: аллеи расходятся веером от главной площадки.'},
  {id:'p3',n:'Метро «Щёлковская»',cat:'arch',size:'L',lat:55.80930,lng:37.79860,addr:'Щёлковское шоссе, вестибюль',
-  fact:'Конечная Арбатско-Покровской линии с 1963 года. Наземный вестибюль стоит на краю шоссе, и от него район расходится к автовокзалу.',
+  fact:'Конечная Арбатско-Покровской линии с 1963 года. Оформление посвящено героям гражданской войны: керамические панно на пилонах — почти музейная галерея под землёй.',
   hint:'Ориентир — поток людей и киоски у выхода.'},
  {id:'p4',n:'Щёлковский автовокзал',cat:'arch',size:'L',lat:55.81090,lng:37.80270,addr:'Щёлковское шоссе, 75',
-  fact:'Главный восточный узел междугородних автобусов Москвы. Отсюда уходят рейсы на Владимир, Иваново и дальше — здание живёт круглосуточно.',
+  fact:'Главный восточный узел междугородних автобусов Москвы. Отсюда уходят рейсы на Владимир, Иваново и дальше — здание живёт круглосуточно и ночью светится как маяк района.',
   hint:'Иди вдоль шоссе на восток от метро.'},
  {id:'p5',n:'Сталинки Измайловского бульвара',cat:'history',size:'M',lat:55.79620,lng:37.80100,addr:'Измайловский бульвар',
-  fact:'Застройка конца 1940-х — начала 1950-х: тяжёлые карнизы, арки во дворы, лепнина с растительным орнаментом. Классический послевоенный ансамбль.',
-  hint:'Смотри на арки и наличники верхних этажей.'},
+  fact:'Застройка конца 1940-х — начала 1950-х: тяжёлые карнизы, арки во дворы, лепнина с растительным орнаментом. Классический послевоенный ансамбль, ради которого стоит поднять голову.',
+  hint:'Смотри на арки и наличники верхних этажей — детали читаются с другой стороны улицы.'},
  {id:'p6',n:'Измайловский универмаг',cat:'history',size:'M',lat:55.79350,lng:37.79750,addr:'Первомайская ул., у метро',
-  fact:'Районный универмаг советской эпохи: витрины первого этажа, широкие ступени и вывеска, по которой местные назначают встречи.',
+  fact:'Районный универмаг советской эпохи: витрины первого этажа, широкие ступени и вывеска, по которой местные до сих пор назначают встречи.',
   hint:'Ищи длинные витрины и ступени у выхода из метро.'},
  {id:'p7',n:'Панно на торце дома',cat:'art',size:'S',lat:55.79750,lng:37.80350,addr:'двор за Измайловским бульваром',
-  fact:'Мозаичное панно на торце типовой панели — типичная находка измайловских дворов. Такие вещи не попадают в путеводители.',
+  fact:'Мозаичное панно на торце типовой панели — типичная находка измайловских дворов. Такие вещи не попадают в путеводители: их видно, только если зайти под арку и посмотреть вверх.',
   hint:'Малый объект: 25 метров. Ищи цветное пятно выше третьего этажа.'},
  {id:'p8',n:'Граффити под аркой',cat:'art',size:'S',lat:55.80100,lng:37.80050,addr:'двор у 9-й Парковой',
-  fact:'Дворовый стрит-арт: рисунок прячется за аркой и с улицы его не видно. Меняется каждые пару сезонов.',
-  hint:'Малый объект: 25 метров. Заходи в арку, осматривай стены слева.'},
+  fact:'Дворовый стрит-арт: рисунок прячется за аркой и с улицы его не видно. Меняется каждые пару сезонов — сегодня один сюжет, через год другой.',
+  hint:'Малый объект: 25 метров. Заходи в арку и осматривай стены слева.'},
  {id:'p9',n:'Тихий палисадник',cat:'yard',size:'S',lat:55.80450,lng:37.80200,addr:'между домами у Сиреневого бульвара',
-  fact:'Карманный палисадник между домами: скамейки, кусты сирени и внезапная тишина в двух шагах от шоссе.',
+  fact:'Карманный палисадник между домами: скамейки, кусты сирени и внезапная тишина в двух шагах от шоссе. Такие места и есть главная добыча следопыта.',
   hint:'Малый объект: 25 метров. Ищи проход между торцами домов.'}
 ];
 const LVLS=[{x:0,n:'Стажёр района'},{x:150,n:'Наблюдатель'},{x:400,n:'Следопыт'},{x:800,n:'Страж дворов'},{x:1400,n:'Паук-краевед'},{x:2200,n:'Легенда Измайлова'}];
 const BADGES=[
  {id:'first',i:'🕸',n:'Первая находка',d:'зафиксируй первую точку',c:s=>Object.keys(s.found).length>=1},
  {id:'five',i:'⭐',n:'Пять находок',d:'собери 5 точек',c:s=>Object.keys(s.found).length>=5},
- {id:'small',i:'🎯',n:'Точный глаз',d:'все малые объекты гида',c:s=>SEEDS.filter(p=>p.size==='S').every(p=>s.found[p.id])},
- {id:'carto',i:'🗺',n:'Картограф',d:'нанеси свою точку',c:s=>s.custom.length>=1},
- {id:'walk',i:'👟',n:'Марафонец',d:'пройди 3 км',c:s=>s.walk>=3000}
+ {id:'small',i:'🎯',n:'Точный глаз',d:'все малые объекты',c:s=>SEEDS.filter(p=>p.size==='S').every(p=>s.found[p.id])},
+ {id:'walk',i:'👟',n:'Марафонец',d:'пройди 3 км',c:s=>s.walk>=3000},
+ {id:'all',i:'🏆',n:'Район зачищен',d:'собери все точки гида',c:s=>SEEDS.every(p=>s.found[p.id])}
 ];
 const DEF={sound:true,night:true,sens:1,labels:true,d3:true};
-let S={found:{},xp:0,custom:[],badges:[],walk:0,seen:false,st:Object.assign({},DEF)};
-try{const raw=localStorage.getItem('sledopyt_izm_v1');if(raw){const d=JSON.parse(raw);S=Object.assign(S,d);S.st=Object.assign({},DEF,d.st||{});}}catch(e){}
+let S={found:{},xp:0,badges:[],walk:0,seen:false,st:Object.assign({},DEF)};
+try{const raw=localStorage.getItem('sledopyt_izm_v2');if(raw){const d=JSON.parse(raw);S=Object.assign(S,d);S.st=Object.assign({},DEF,d.st||{});}}catch(e){}
 let saveT=null;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('sledopyt_izm_v1',JSON.stringify(S));}catch(e){}},250);}
-const all=()=>SEEDS.concat(S.custom);
-const byId=id=>all().find(p=>p.id===id);
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('sledopyt_izm_v2',JSON.stringify(S));}catch(e){}},250);}
+const all=()=>SEEDS;
+const byId=id=>SEEDS.find(p=>p.id===id);
 const found=id=>!!S.found[id];
 const radiusOf=p=>Math.round(RADI[p.size]*S.st.sens);
 
@@ -500,43 +492,31 @@ function toast(kind,ico,title,msg,act,fn,ttl){
   setTimeout(kill,ttl||4200);
 }
 
-/* ================= ПОДЛОЖКА ================= */
+/* ============ ПОДЛОЖКА ============ */
 const BBOX={s:55.7885,w:37.7875,n:55.8145,e:37.8145};
 const PAL={
-  night:{bg:'#071426',bld:'#1d5478',edge:'#3d92bd',zone:'#3fc1ff',op:.42,bri:.62},
+  night:{bg:'#071426',bld:'#1d5478',edge:'#4aa3cf',zone:'#3fc1ff',op:.4,bri:.6},
   day:{bg:'#e7e1d0',bld:'#b9cbdd',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
 };
-function pal(){return S.st.night?PAL.night:PAL.day;}
+const pal=()=>S.st.night?PAL.night:PAL.day;
 const PROVIDERS=[
   {id:'esri',probe:'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/12/1279/2478',
    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],max:16},
   {id:'osm',probe:'https://tile.openstreetmap.org/12/2478/1279.png',
    tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],max:19}
 ];
-let map=null,provider=PROVIDERS[0],buildingsOn=false,styleReady=false;
-function probe(url,ms){
-  return new Promise(res=>{
-    const img=new Image();let done=false;
-    const t=setTimeout(()=>{if(!done){done=true;img.src='';res(false);}},ms||4500);
-    img.onload=()=>{if(!done){done=true;clearTimeout(t);res(true);}};
-    img.onerror=()=>{if(!done){done=true;clearTimeout(t);res(false);}};
-    img.referrerPolicy='no-referrer-when-downgrade';img.src=url;
-  });
-}
-async function pickProvider(){
-  for(const p of PROVIDERS){if(await probe(p.probe,4500))return p;}
-  return PROVIDERS[0];
-}
-function baseStyle(p){
-  const P=pal();
-  return {version:8,
-    sources:{base:{type:'raster',tileSize:256,tiles:p.tiles,maxzoom:p.max}},
-    layers:[
-      {id:'bg',type:'background',paint:{'background-color':P.bg}},
-      {id:'base',type:'raster',source:'base',paint:{'raster-opacity':P.op,'raster-saturation':-1,'raster-contrast':.12,'raster-brightness-max':P.bri}}
-    ],
-    light:{anchor:'viewport',position:[1.45,205,38],color:'#cfe4ff',intensity:.45}};
-}
+let map=null,provider=PROVIDERS[0],styleReady=false,bldCount=0;
+function probe(url,ms){return new Promise(res=>{const img=new Image();let done=false;
+  const t=setTimeout(()=>{if(!done){done=true;img.src='';res(false);}},ms||4500);
+  img.onload=()=>{if(!done){done=true;clearTimeout(t);res(true);}};
+  img.onerror=()=>{if(!done){done=true;clearTimeout(t);res(false);}};
+  img.src=url;});}
+async function pickProvider(){for(const p of PROVIDERS){if(await probe(p.probe,4500))return p;}return PROVIDERS[0];}
+function baseStyle(p){const P=pal();
+  return {version:8,sources:{base:{type:'raster',tileSize:256,tiles:p.tiles,maxzoom:p.max}},
+    layers:[{id:'bg',type:'background',paint:{'background-color':P.bg}},
+      {id:'base',type:'raster',source:'base',paint:{'raster-opacity':P.op,'raster-saturation':-1,'raster-contrast':.12,'raster-brightness-max':P.bri}}],
+    light:{anchor:'viewport',position:[1.45,205,38],color:'#cfe4ff',intensity:.45}};}
 function applyBasePaint(){
   if(!map||!styleReady)return;const P=pal();
   try{
@@ -546,49 +526,88 @@ function applyBasePaint(){
     if(map.getLayer('bld-x'))map.setPaintProperty('bld-x','fill-extrusion-color',P.bld);
     if(map.getLayer('bld-f'))map.setPaintProperty('bld-f','fill-color',P.bld);
     if(map.getLayer('bld-e'))map.setPaintProperty('bld-e','line-color',P.edge);
-    if(map.getLayer('bounds-line'))map.setPaintProperty('bounds-line','line-color',P.zone);
-    if(map.getLayer('bounds-glow'))map.setPaintProperty('bounds-glow','line-color',P.zone);
   }catch(e){}
 }
+function pitchCap(){const z=map?map.getZoom():15;
+  return z>=16.6?58:z>=16?50:z>=15.4?38:z>=14.9?24:10;}
+function syncTilt(){
+  if(!map)return;const cap=pitchCap();
+  try{map.setMaxPitch(cap);}catch(e){}
+  if(map.getPitch()>cap)map.setPitch(cap);
+  document.documentElement.dataset.tilt=map.getPitch()>12?'1':'0';
+  const z=map.getZoom();
+  document.documentElement.dataset.far=z<15.7?'1':'0';
+  document.documentElement.style.setProperty('--mks',z<15?'.72':z<15.8?'.86':'1');
+  const b=map.getBearing();
+  const n=$('fabNorth').querySelector('.needle');
+  if(n)n.style.transform='rotate('+(-b)+'deg)';
+  $('fabNorth').classList.toggle('off-north',Math.abs(((b+180)%360)-180)>4);
+}
 
-/* ================= КВАРТАЛЫ ================= */
-const CITY_KEY='sledopyt_bld_v3';
-function ringFrom(geom){
+/* ============ КВАРТАЛЫ ============ */
+const CITY_KEY='sledopyt_bld_v5';
+const OPQ='[out:json][timeout:25];way["building"]('+BBOX.s+','+BBOX.w+','+BBOX.n+','+BBOX.e+');out geom;';
+const SRC=[
+  {k:'op',u:'https://maps.mail.ru/osm/tools/overpass/api/interpreter?data='},
+  {k:'osm',u:'https://api.openstreetmap.org/api/0.6/map.json?bbox='},
+  {k:'op',u:'https://overpass-api.de/api/interpreter?data='},
+  {k:'op',u:'https://overpass.private.coffee/api/interpreter?data='}
+];
+function heightOf(tags,i){
+  let h=parseFloat(tags&&tags.height);
+  if(!isFinite(h)||h<=0){const lv=parseFloat(tags&&tags['building:levels']);h=(isFinite(lv)&&lv>0)?lv*3.1:(12+(i*7)%9*4);}
+  return Math.round(clamp(h,7,72));
+}
+function pushRing(rings,hs,coords,tags,i){
   const out=[];let pl=null,pg=null;
-  for(const pt of geom){
-    if(pt==null||pt.lat==null||pt.lon==null)continue;
-    const la=Math.round(pt.lat*1e5)/1e5,lo=Math.round(pt.lon*1e5)/1e5;
+  for(const c of coords){
+    if(!c)continue;
+    const la=Math.round(c[1]*1e5)/1e5,lo=Math.round(c[0]*1e5)/1e5;
     if(pl!==null&&Math.abs(la-pl)<1e-5&&Math.abs(lo-pg)<1e-5)continue;
     out.push([lo,la]);pl=la;pg=lo;
   }
-  if(out.length<4)return null;
+  if(out.length<4)return;
   const a=out[0],b=out[out.length-1];
   if(a[0]!==b[0]||a[1]!==b[1])out.push([a[0],a[1]]);
-  return out.length>3?out:null;
+  if(out.length<4||rings.length>=8000)return;
+  rings.push(out);hs.push(heightOf(tags,i));
 }
-function compactFrom(json){
-  const rings=[],hs=[];let i=0;
-  (json.elements||[]).forEach(el=>{
+function fromOverpass(j){
+  const r=[],h=[];let i=0;
+  (j.elements||[]).forEach(el=>{
     if(el.type!=='way'||!el.geometry)return;
-    const r=ringFrom(el.geometry);if(!r)return;
-    if(rings.length>=7000)return;
-    let h=parseFloat(el.tags&&el.tags.height);
-    if(!isFinite(h)||h<=0){const lv=parseFloat(el.tags&&el.tags['building:levels']);h=(isFinite(lv)&&lv>0)?lv*3.1:(11+(i*7)%9*4);}
-    rings.push(r);hs.push(Math.round(clamp(h,7,70)));i++;
+    pushRing(r,h,el.geometry.map(p=>[p.lon,p.lat]),el.tags,i);i++;
   });
-  return {r:rings,h:hs};
+  return {r:r,h:h};
 }
-function geoFrom(c){
-  return {type:'FeatureCollection',features:c.r.map((r,i)=>({type:'Feature',properties:{h:c.h[i]||14},geometry:{type:'Polygon',coordinates:[r]}}))};
+function fromOSM(j){
+  const nodes={},ways=[];
+  (j.elements||[]).forEach(el=>{
+    if(el.type==='node')nodes[el.id]=[el.lon,el.lat];
+    else if(el.type==='way'&&el.tags&&el.tags.building)ways.push(el);
+  });
+  const r=[],h=[];let i=0;
+  ways.forEach(w=>{pushRing(r,h,(w.nodes||[]).map(id=>nodes[id]),w.tags,i);i++;});
+  return {r:r,h:h};
+}
+async function tryOne(s,ms){
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),ms);
+  try{
+    const url=s.k==='op'?s.u+encodeURIComponent(OPQ):s.u+[BBOX.w,BBOX.s,BBOX.e,BBOX.n].join(',');
+    const res=await fetch(url,{signal:ctrl.signal});
+    if(!res.ok)throw new Error('http');
+    const c=s.k==='op'?fromOverpass(await res.json()):fromOSM(await res.json());
+    if(!c.r.length)throw new Error('empty');
+    return c;
+  }finally{clearTimeout(t);}
 }
 function mountBuildings(c){
   if(!map||!styleReady||!c||!c.r||!c.r.length)return false;
-  const P=pal(),data=geoFrom(c);
-  if(map.getLayer('bld-x'))map.removeLayer('bld-x');
-  if(map.getLayer('bld-f'))map.removeLayer('bld-f');
-  if(map.getLayer('bld-e'))map.removeLayer('bld-e');
+  const P=pal();
+  ['bld-x','bld-f','bld-e'].forEach(id=>{if(map.getLayer(id))map.removeLayer(id);});
   if(map.getSource('bld'))map.removeSource('bld');
-  map.addSource('bld',{type:'geojson',data:data});
+  map.addSource('bld',{type:'geojson',data:{type:'FeatureCollection',
+    features:c.r.map((r,i)=>({type:'Feature',properties:{h:c.h[i]||14},geometry:{type:'Polygon',coordinates:[r]}}))}});
   const before=map.getLayer('zone-fill')?'zone-fill':undefined;
   map.addLayer({id:'bld-f',type:'fill',source:'bld',layout:{visibility:S.st.d3?'none':'visible'},
     paint:{'fill-color':P.bld,'fill-opacity':1}},before);
@@ -597,37 +616,33 @@ function mountBuildings(c){
       'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}},before);
   map.addLayer({id:'bld-e',type:'line',source:'bld',layout:{visibility:S.st.d3?'none':'visible'},
     paint:{'line-color':P.edge,'line-width':.7,'line-opacity':.9}},before);
-  buildingsOn=true;
-  $('bldStatus').textContent=c.r.length+' кварталов · объём доступен';
+  bldCount=c.r.length;
+  $('bldStatus').textContent=bldCount+' домов · объём включён';
   return true;
 }
 async function loadBuildings(force){
   if(!map||!styleReady)return;
-  if(!force){
-    try{const raw=localStorage.getItem(CITY_KEY);
-      if(raw){const c=JSON.parse(raw);if(c&&c.r&&c.r.length&&mountBuildings(c))return;}}catch(e){}
-  }
-  $('bldStatus').textContent='загружаем кварталы…';
-  const q='[out:json][timeout:20];way["building"]('+BBOX.s+','+BBOX.w+','+BBOX.n+','+BBOX.e+');out geom;';
-  const eps=['https://overpass-api.de/api/interpreter?data=','https://overpass.kumi.systems/api/interpreter?data='];
-  for(const ep of eps){
+  if(!force){try{const raw=localStorage.getItem(CITY_KEY);
+    if(raw){const c=JSON.parse(raw);if(c&&c.r&&c.r.length&&mountBuildings(c))return;}}catch(e){}}
+  $('bldStatus').textContent='ищем источник кварталов…';
+  $('loadTxt').textContent='Строим 3D-кварталы…';$('loadChip').classList.add('show');
+  const batches=[[SRC[0],SRC[1]],[SRC[2],SRC[3]]];
+  for(const b of batches){
     try{
-      const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),16000);
-      const res=await fetch(ep+encodeURIComponent(q),{signal:ctrl.signal});
-      clearTimeout(t);
-      if(!res.ok)continue;
-      const c=compactFrom(await res.json());
-      if(!c.r.length)continue;
+      const c=await Promise.any(b.map(s=>tryOne(s,18000)));
       if(mountBuildings(c)){
         try{localStorage.setItem(CITY_KEY,JSON.stringify(c));}catch(e){}
+        $('loadChip').classList.remove('show');
+        toast('ok','🏙','Кварталы построены',bldCount+' домов поднялись в объём.');
         return;
       }
     }catch(e){}
   }
-  $('bldStatus').textContent='базовая карта (кварталы офлайн)';
+  $('loadChip').classList.remove('show');
+  $('bldStatus').textContent='дома не загрузились · нажми ↻ ниже';
 }
 
-/* ================= ОВЕРЛЕИ ================= */
+/* ============ ОВЕРЛЕИ ============ */
 function circleGeo(lng,lat,r,steps){
   steps=steps||60;const dx=r/(111320*Math.cos(lat*Math.PI/180)),dy=r/110540,c=[];
   for(let i=0;i<=steps;i++){const a=i/steps*Math.PI*2;c.push([lng+dx*Math.cos(a),lat+dy*Math.sin(a)]);}
@@ -635,29 +650,24 @@ function circleGeo(lng,lat,r,steps){
 }
 const EMPTY={type:'FeatureCollection',features:[]};
 function setupOverlays(){
-  const P=pal();
   if(!map.getSource('acc'))map.addSource('acc',{type:'geojson',data:EMPTY});
   if(!map.getSource('zone'))map.addSource('zone',{type:'geojson',data:EMPTY});
-  if(!map.getSource('bounds'))map.addSource('bounds',{type:'geojson',data:{type:'FeatureCollection',features:[{type:'Feature',properties:{},
-    geometry:{type:'LineString',coordinates:[[BBOX.w,BBOX.s],[BBOX.e,BBOX.s],[BBOX.e,BBOX.n],[BBOX.w,BBOX.n],[BBOX.w,BBOX.s]]}}]}});
   if(!map.getLayer('acc-fill'))map.addLayer({id:'acc-fill',type:'fill',source:'acc',paint:{'fill-color':'#2f7bff','fill-opacity':.07}});
   if(!map.getLayer('acc-line'))map.addLayer({id:'acc-line',type:'line',source:'acc',paint:{'line-color':'#2f7bff','line-width':1,'line-opacity':.45}});
   if(!map.getLayer('zone-fill'))map.addLayer({id:'zone-fill',type:'fill',source:'zone',paint:{'fill-color':'#ff2e4d','fill-opacity':.1}});
   if(!map.getLayer('zone-line'))map.addLayer({id:'zone-line',type:'line',source:'zone',paint:{'line-color':'#ff2e4d','line-width':1.6,'line-dasharray':[3,3],'line-opacity':.95}});
-  if(!map.getLayer('bounds-glow'))map.addLayer({id:'bounds-glow',type:'line',source:'bounds',paint:{'line-color':P.zone,'line-width':7,'line-opacity':.1}});
-  if(!map.getLayer('bounds-line'))map.addLayer({id:'bounds-line',type:'line',source:'bounds',paint:{'line-color':P.zone,'line-width':1.5,'line-dasharray':[6,4],'line-opacity':.6}});
 }
 function set3d(on){
-  S.st.d3=on;save();document.documentElement.dataset.d3=on?'1':'0';
+  S.st.d3=on;save();
   $('tgl3d').setAttribute('aria-pressed',on);$('fab3d').classList.toggle('on',on);
   if(map&&styleReady){
     const v=(id,val)=>{try{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',val);}catch(e){}};
     v('bld-x',on?'visible':'none');v('bld-f',on?'none':'visible');v('bld-e',on?'none':'visible');
-    map.easeTo({pitch:on?45:0,duration:600});
+    map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
   }
 }
 
-/* ================= ИГРОК ================= */
+/* ============ ИГРОК ============ */
 let player={lat:55.79402,lng:37.79930},acc=0,gpsOn=false,testMode=false,firstFix=true,watchId=null;
 let playerMk=null,markers={};
 function dist(p){
@@ -667,13 +677,13 @@ function dist(p){
   return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));
 }
 function pinHTML(p){const c=CATS[p.cat];
-  return '<div class="pin '+p.size+(found(p.id)?' found':'')+(p.own?' own':'')+'" style="background:'+c.c+';color:'+c.c+'">'+
+  return '<div class="pin '+p.size+(found(p.id)?' found':'')+'" style="background:'+c.c+';color:'+c.c+'">'+
     '<span class="halo"></span><svg viewBox="0 0 24 24" stroke="'+c.fg+'"><path d="'+c.i+'"/></svg>'+
     '<span class="chk"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l6 6L20 5"/></svg></span>'+
     '<span class="plabel">'+esc(p.n)+'</span></div>';}
 function buildMarkers(){
   Object.keys(markers).forEach(id=>{markers[id].remove();delete markers[id];});
-  all().forEach(p=>{
+  SEEDS.forEach(p=>{
     const el=document.createElement('div');el.className='mk-wrap';el.innerHTML=pinHTML(p);
     el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();SND.click();openDetail(p.id);});
     markers[p.id]=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([p.lng,p.lat]).addTo(map);
@@ -681,7 +691,7 @@ function buildMarkers(){
   refreshPins();
 }
 function refreshPins(){
-  all().forEach(p=>{const m=markers[p.id];if(!m)return;const pin=m.getElement().querySelector('.pin');if(!pin)return;
+  SEEDS.forEach(p=>{const m=markers[p.id];if(!m)return;const pin=m.getElement().querySelector('.pin');if(!pin)return;
     pin.classList.toggle('found',found(p.id));pin.classList.toggle('sel',detailId===p.id);
     const d=dist(p),r=radiusOf(p);
     pin.classList.toggle('inzone',!found(p.id)&&d<=r);
@@ -695,26 +705,38 @@ function setPlayer(lat,lng,a){
   updateAcc();sense();updateHUD();
 }
 function focusPlace(p,z){if(map)map.flyTo({center:[p.lng,p.lat],zoom:z||17,duration:700,essential:true});}
-function focusPlayer(){if(map)map.flyTo({center:[player.lng,player.lat],zoom:Math.max(map.getZoom(),16.5),duration:650,essential:true});}
+function focusPlayer(){if(map)map.flyTo({center:[player.lng,player.lat],zoom:Math.max(map.getZoom(),16.6),duration:650,essential:true});}
 
-/* ================= ЧУТЬЁ ================= */
+/* ============ ЧУТЬЁ ============ */
 let sensing=false,zonePlace=null,nearest=null,lastZonePing=0,lastTick=0;
 function sense(){
   let any=false,zone=null,zd=1e9,near=null,nd=1e9;
-  all().forEach(p=>{
+  SEEDS.forEach(p=>{
     if(found(p.id))return;
     const d=dist(p),r=radiusOf(p);
     if(d<nd){nd=d;near=p;}
     if(d<=r){any=true;if(d<zd){zd=d;zone=p;}
-      if(!p._in){p._in=true;vib([0,70,45,70]);showBurst();toast('sense','🕷','Чутьё звенит!',p.n+' — '+fmtD(d));}}
+      if(!p._in){p._in=true;vib([0,70,45,70]);showBurst();}}
     else if(d>r*1.2&&p._in)p._in=false;});
   nearest=near;zonePlace=zone;
   if(any!==sensing){sensing=any;$('vignette').classList.toggle('on',any);}
   const pe=document.querySelector('.player');if(pe)pe.classList.toggle('sensing',any);
-  $('senseAlert').classList.toggle('show',!!zone);
-  if(zone){$('saSub').textContent=zone.n+' · '+fmtD(zd);$('loadChip').classList.remove('show');}
+  updateOrb();
   if(detailId)updateDetailLive();
   refreshPins();drawZone();
+}
+function updateOrb(){
+  const orb=$('orb');
+  const p=zonePlace||nearest;
+  if(!p){orb.classList.remove('show','hot');return;}
+  const d=dist(p),r=radiusOf(p),ratio=d/r;
+  if(ratio>3.2){orb.classList.remove('show','hot');return;}
+  orb.classList.add('show');
+  orb.classList.toggle('hot',ratio<=1);
+  $('orbName').textContent=p.n;
+  $('orbHint').textContent=ratio<=1?'ОТКРЫТЬ ДОСЬЕ · '+fmtD(d):'ЧИТЬЁ · '+fmtD(d);
+  const prog=clamp(1-(ratio-1)/2.2,0,1);
+  $('orbProg').style.strokeDashoffset=352*(1-(ratio<=1?1:prog));
 }
 function drawZone(){
   if(!map||!map.getSource('zone'))return;
@@ -735,8 +757,8 @@ function radar(){
   setSignal(ratio<=1?5:ratio<1.5?4:ratio<2?3:ratio<3?2:ratio<5?1:0);
   $('vignette').classList.toggle('warm',ratio>1&&ratio<2.5);
   const now=performance.now();
-  if(ratio<=1){if(now-lastZonePing>2200){lastZonePing=now;SND.ping();vib([0,55,45,55]);}}
-  else if(ratio<3){const iv=clamp(ratio*430,300,1500);if(now-lastTick>iv){lastTick=now;SND.tick();}}
+  if(ratio<=1){if(now-lastZonePing>2400){lastZonePing=now;SND.ping();vib([0,55,45,55]);}}
+  else if(ratio<3){const iv=clamp(ratio*430,320,1500);if(now-lastTick>iv){lastTick=now;SND.tick();}}
 }
 function showBurst(){
   if(!map)return;const pt=map.project([player.lng,player.lat]);
@@ -800,8 +822,8 @@ function art(p,thumb){
     '<rect width="'+w+'" height="'+h+'" fill="url(#'+u+')"/><rect width="'+w+'" height="'+h+'" fill="url(#'+u+'d)"/>'+glyph+extra+'</svg>';
 }
 function renderJournal(){
-  const ids=Object.keys(S.found).filter(byId),total=all().length,i=lvl();
-  $('stFound').textContent=ids.length+'/'+total;$('stLvl').textContent='Ур.'+(i+1);
+  const ids=Object.keys(S.found).filter(byId),i=lvl();
+  $('stFound').textContent=ids.length+'/'+SEEDS.length;$('stLvl').textContent='Ур.'+(i+1);
   $('stXP').textContent=S.xp;$('stWalk').textContent=fmtD(S.walk);
   $('stLvlName').textContent=LVLS[i].n+(LVLS[i+1]?' · до следующего '+(LVLS[i+1].x-S.xp)+' XP':' · максимум');
   $('tabJN').textContent=ids.length;
@@ -810,20 +832,20 @@ function renderJournal(){
   $('jList').innerHTML=list.length?list.map(p=>'<button class="item" data-id="'+p.id+'">'+
     '<span class="thumb">'+art(p,true)+'</span><span class="imain"><span class="iname">'+esc(p.n)+'</span>'+
     '<span class="iaddr">'+esc(p.addr)+'</span><span class="imeta"><span class="idot"><i style="background:'+CATS[p.cat].c+'"></i>'+CATS[p.cat].n+'</span>'+
-    '<span class="isize '+p.size+'">'+p.size+'</span>'+(p.own?'<span class="isize" style="color:var(--cyan);border-color:var(--cyan)">МОЯ</span>':'')+'</span></span>'+
+    '<span class="isize '+p.size+'">'+p.size+'</span></span></span>'+
     '<span class="iside"><span class="istate">'+new Date(S.found[p.id]).toLocaleDateString('ru-RU')+'</span></span></button>').join('')
     :'<div class="empty"><b>📓</b>Журнал пуст.<br>Найди метку на карте, подойди<br>и зафиксируй находку.</div>';
 }
 function updateHUD(){
-  const total=all().length,f=Object.keys(S.found).filter(byId).length;
-  $('ringTxt').textContent=f+'/'+total;
-  $('ringFg').style.strokeDashoffset=113*(1-f/Math.max(1,total));
+  const f=Object.keys(S.found).filter(byId).length;
+  $('ringTxt').textContent=f+'/'+SEEDS.length;
+  $('ringFg').style.strokeDashoffset=113*(1-f/SEEDS.length);
   if(zonePlace){$('peekTitle').textContent=zonePlace.n;$('peekSub').textContent='В зоне · '+fmtD(dist(zonePlace))+' из '+radiusOf(zonePlace)+' м';}
   else if(nearest){$('peekTitle').textContent=nearest.n;$('peekSub').textContent=fmtD(dist(nearest))+' · радиус '+radiusOf(nearest)+' м';}
   else{$('peekTitle').textContent='Район зачищен! 🏆';$('peekSub').textContent='Все точки в журнале';}
 }
 
-/* ================= ШТОРКА ================= */
+/* ============ ШТОРКА ============ */
 const sheet=$('sheet'),head=$('sheetHead'),body=$('sheetBody');
 const SH={peek:0,half:0,full:0,pos:'peek'};
 function visibleSheet(){return sheet.offsetHeight-SH[SH.pos];}
@@ -869,7 +891,7 @@ head.addEventListener('pointermove',e=>{if(drag)dMove(e.clientY);});
 head.addEventListener('pointerup',e=>dEnd(e.target));
 head.addEventListener('pointercancel',()=>{if(drag){drag=null;apply(SH.pos,true);}});
 $('peekToggle').addEventListener('click',e=>{e.stopPropagation();SND.click();apply(SH.pos==='peek'?'half':'peek',true);});
-$('saBtn').addEventListener('click',()=>{if(zonePlace)collect(zonePlace);});
+$('orbBtn').addEventListener('click',()=>{const p=zonePlace||nearest;if(p){SND.click();openDetail(p.id);}});
 let bd=null;
 body.addEventListener('touchstart',e=>{if(body.scrollTop<=0&&e.touches.length===1)bd={y0:e.touches[0].clientY,on:false};},{passive:true});
 body.addEventListener('touchmove',e=>{
@@ -884,20 +906,20 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
   if(SH.pos==='peek')apply('half',true);
   if(b.dataset.tab==='journal')renderJournal();}));
 
-/* ================= ДОСЬЕ ================= */
+/* ============ ДОСЬЕ ============ */
 let detailId=null;
 function openDetail(id){
   const p=byId(id);if(!p)return;detailId=id;renderDetail(p);
-  $('detail').classList.add('on');$('addForm').classList.remove('on');$('crosshair').classList.remove('show');
+  $('detail').classList.add('on');
   if(SH.pos==='peek')apply('half',true);
   refreshPins();drawZone();focusPlace(p);
 }
 function renderDetail(p){
   const c=CATS[p.cat],f=found(p.id),d=dist(p),r=radiusOf(p);
-  $('detailBody').innerHTML='<div class="dart">'+art(p)+'<span class="dcase">ДЕЛО №'+String(all().indexOf(p)+1).padStart(2,'0')+'</span></div>'+
+  $('detailBody').innerHTML='<div class="dart">'+art(p)+'<span class="dcase">ДЕЛО №'+String(SEEDS.indexOf(p)+1).padStart(2,'0')+'</span></div>'+
   '<div class="dbody"><div class="dchips"><span class="dchip" style="--dc:'+c.c+';--dfg:'+c.fg+'">'+c.n+'</span>'+
   '<span class="dchip size" style="color:'+(p.size==='L'?'#3fc1ff':p.size==='M'?'#ffb62e':'#ff4d9d')+'">'+SIZE[p.size].n+' · '+r+' м</span>'+
-  '<span class="dchip ghost">'+SIZE[p.size].xp+' XP</span>'+(p.own?'<span class="dchip ghost" style="color:var(--cyan);border-color:var(--cyan)">МОЯ</span>':'')+'</div>'+
+  '<span class="dchip ghost">'+SIZE[p.size].xp+' XP</span></div>'+
   '<h2>'+esc(p.n)+'</h2>'+
   '<div class="daddr"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><span>'+esc(p.addr)+'</span></div>'+
   '<p class="dfact">'+esc(p.fact)+'</p>'+
@@ -906,14 +928,10 @@ function renderDetail(p){
     :'<div class="dmeter"><div class="dmrow"><span>До объекта</span><b id="dDist">'+fmtD(d)+'</b></div>'+
      '<div class="dmtrack"><i id="dFill"></i></div><div class="dmzone" id="dZone"></div></div>')+
   '<div style="display:flex;flex-direction:column;gap:8px">'+
-  (f?'':'<button class="btn btn-red" id="dCollect">🕸 Зафиксировать</button>')+
-  '<button class="btn btn-blue" id="dShow">🗺 Показать на карте</button>'+
-  (p.own?'<div class="btn2"><button class="btn" id="dEdit">✏️ Править</button><button class="btn btn-danger" id="dDel">🗑 Удалить</button></div>':'')+
-  '</div></div>';
+  (f?'':'<button class="btn btn-red" id="dCollect">🕸 Зафиксировать находку</button>')+
+  '<button class="btn btn-blue" id="dShow">🗺 Показать на карте</button></div></div>';
   const dc=$('dCollect');if(dc)dc.onclick=()=>collect(p);
   $('dShow').onclick=()=>{apply('peek',true);setTimeout(()=>focusPlace(p,18),120);};
-  const de=$('dEdit');if(de)de.onclick=()=>openAdd(p);
-  const dd=$('dDel');if(dd)dd.onclick=()=>delPoint(p.id);
   updateDetailLive();
 }
 function updateDetailLive(){
@@ -923,60 +941,17 @@ function updateDetailLive(){
   if(dd){dd.textContent=fmtD(d);dd.classList.toggle('hot',inZ);}
   if(fl)fl.style.width=clamp(100-(d/(r*6))*100,3,100)+'%';
   if(zn)zn.textContent=inZ?'✓ Ты в зоне — фиксируй!':'Подойти ещё на '+fmtD(Math.max(0,d-r))+' · зона '+r+' м';
-  if(dc){dc.disabled=!inZ;dc.textContent=inZ?'🕸 Зафиксировать':'Подойди ближе · '+fmtD(d);}
+  if(dc){dc.disabled=!inZ;dc.textContent=inZ?'🕸 Зафиксировать находку':'Подойди ближе · '+fmtD(d);}
 }
-function closeOverlays(){$('detail').classList.remove('on');$('addForm').classList.remove('on');
-  $('crosshair').classList.remove('show');detailId=null;refreshPins();drawZone();}
+function closeOverlays(){$('detail').classList.remove('on');detailId=null;refreshPins();drawZone();}
 $('detailBack').onclick=()=>{SND.click();closeOverlays();};
-document.querySelectorAll('.ohead').forEach(h=>{
-  let od=null;
+(function(){const h=document.querySelector('.ohead');let od=null;
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;od={y:e.clientY};});
-  h.addEventListener('pointermove',e=>{if(od&&e.clientY-od.y>70){od=null;SND.click();
-    if(h.parentElement.id==='detail')closeOverlays();else $('addCancel').click();}});
-  h.addEventListener('pointerup',()=>{od=null;});});
+  h.addEventListener('pointermove',e=>{if(od&&e.clientY-od.y>70){od=null;SND.click();closeOverlays();}});
+  h.addEventListener('pointerup',()=>{od=null;});})();
+body.addEventListener('click',e=>{const it=e.target.closest('.item');if(it)openDetail(it.dataset.id);});
 
-/* ================= СВОИ ТОЧКИ ================= */
-let editing=null,draftPos=null;
-function openAdd(p){
-  editing=p?p.id:null;draftPos=p?{lat:p.lat,lng:p.lng}:null;
-  $('addTitle').textContent=p?'ПРАВКА ТОЧКИ':'НОВАЯ ТОЧКА';
-  $('fName').value=p?p.n:'';$('fCat').value=p?p.cat:'art';$('fSize').value=p?p.size:'S';$('fDesc').value=p?p.fact:'';
-  $('detail').classList.remove('on');$('addForm').classList.add('on');$('crosshair').classList.add('show');
-  if(SH.pos!=='half')apply('half',true);
-  updatePos();
-}
-function crossLatLng(){const r=$('app').getBoundingClientRect();return map.unproject([r.width/2,(r.height-visibleSheet())/2]);}
-function updatePos(){
-  const l=$('posLabel');
-  if(draftPos){l.textContent='✓ '+draftPos.lat.toFixed(5)+', '+draftPos.lng.toFixed(5);l.classList.add('ok');}
-  else{const c=crossLatLng();l.textContent='Прицел: '+c.lat.toFixed(5)+', '+c.lng.toFixed(5);l.classList.remove('ok');}
-  $('addSave').disabled=!$('fName').value.trim();
-}
-$('fName').addEventListener('input',updatePos);
-$('posCenter').onclick=()=>{const c=crossLatLng();draftPos={lat:c.lat,lng:c.lng};updatePos();SND.click();};
-$('posNear').onclick=()=>{draftPos={lat:player.lat,lng:player.lng};updatePos();SND.click();};
-$('addCancel').onclick=()=>{SND.click();$('addForm').classList.remove('on');$('crosshair').classList.remove('show');draftPos=null;editing=null;};
-$('addSave').onclick=()=>{
-  const n=$('fName').value.trim();if(!n)return;
-  const c=draftPos||crossLatLng(),cat=$('fCat').value,size=$('fSize').value;
-  const fact=$('fDesc').value.trim()||'Личное открытие следопыта.';
-  if(editing){const p=byId(editing);Object.assign(p,{n,cat,size,fact,lat:c.lat,lng:c.lng,addr:'Моя точка · '+c.lat.toFixed(4)+', '+c.lng.toFixed(4),hint:'Твоя точка — дорогу знаешь лучше всех.'});
-    toast('ok','✏️','Точка обновлена',n);}
-  else{S.custom.push({id:'u'+Date.now().toString(36),n,cat,size,fact,lat:c.lat,lng:c.lng,own:true,
-    addr:'Моя точка · '+c.lat.toFixed(4)+', '+c.lng.toFixed(4),hint:'Твоя точка — дорогу знаешь лучше всех.'});
-    S.xp+=40;toast('ok','🗺','Точка на карте',n+' · +40 XP');}
-  save();$('addForm').classList.remove('on');$('crosshair').classList.remove('show');
-  draftPos=null;editing=null;buildMarkers();renderJournal();sense();updateHUD();checkBadges();SND.chime();
-};
-function delPoint(id){
-  const i=S.custom.findIndex(p=>p.id===id);if(i<0)return;
-  const rm=S.custom.splice(i,1)[0],was=S.found[id];delete S.found[id];
-  closeOverlays();buildMarkers();renderJournal();sense();updateHUD();save();SND.click();
-  toast('err','🗑','Точка удалена',rm.n,'Вернуть',()=>{S.custom.splice(Math.min(i,S.custom.length),0,rm);
-    if(was)S.found[id]=was;buildMarkers();renderJournal();sense();updateHUD();save();},6500);
-}
-
-/* ================= GPS ================= */
+/* ============ GPS ============ */
 function gpsStart(){
   if(!navigator.geolocation){toast('err','📡','GPS недоступен','Браузер не даёт геолокацию.');SND.err();return;}
   $('fabLocate').classList.add('spin');$('gpsStatus').textContent='ищем сигнал…';
@@ -1001,7 +976,7 @@ function gpsStop(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);
 $('gpsTgl').onclick=()=>{SND.click();if(gpsOn)gpsStop();else gpsStart();};
 $('fabLocate').onclick=()=>{SND.click();if(!gpsOn&&!testMode)gpsStart();else focusPlayer();};
 
-/* ================= ТЕСТ ================= */
+/* ============ ТЕСТ ============ */
 let taps=[];
 $('ringBtn').addEventListener('click',e=>{
   e.stopPropagation();
@@ -1018,12 +993,12 @@ function setTest(on){
 $('testTgl').onclick=()=>setTest(!testMode);
 $('testOff').onclick=()=>setTest(false);
 $('testJump').onclick=()=>{
-  let n=null,nd=1e9;all().forEach(p=>{if(!found(p.id)){const d=dist(p);if(d<nd){nd=d;n=p;}}});
+  let n=null,nd=1e9;SEEDS.forEach(p=>{if(!found(p.id)){const d=dist(p);if(d<nd){nd=d;n=p;}}});
   if(!n){toast('sense','🏆','Всё собрано','Ненайденных точек нет.');return;}
   setPlayer(n.lat,n.lng,0);focusPlace(n,18);SND.click();
 };
 
-/* ================= НАСТРОЙКИ ================= */
+/* ============ НАСТРОЙКИ ============ */
 function setSound(v){S.st.sound=v;save();ac();if(MG)MG.gain.value=v?.5:0;$('soundTgl').setAttribute('aria-pressed',v);if(v)SND.chime();}
 $('soundTgl').onclick=()=>{SND.click();setSound(!S.st.sound);};
 $('themeTgl').onclick=()=>{SND.click();S.st.night=!S.st.night;
@@ -1032,29 +1007,29 @@ $('themeTgl').onclick=()=>{SND.click();S.st.night=!S.st.night;
   $('themeTgl').setAttribute('aria-pressed',S.st.night);applyBasePaint();save();};
 $('tgl3d').onclick=()=>{SND.click();set3d(!S.st.d3);};
 $('fab3d').onclick=()=>{SND.click();set3d(!S.st.d3);};
+$('fabNorth').onclick=()=>{SND.click();if(map)map.easeTo({bearing:0,pitch:S.st.d3?Math.min(45,pitchCap()):0,duration:550});};
 $('labelsTgl').onclick=()=>{S.st.labels=!S.st.labels;document.documentElement.dataset.labels=S.st.labels?'1':'0';
   $('labelsTgl').setAttribute('aria-pressed',S.st.labels);save();SND.click();};
 $('sensRange').addEventListener('input',e=>{S.st.sens=+e.target.value;
   $('sensVal').textContent='×'+S.st.sens.toFixed(1)+' · '+Math.round(100*S.st.sens)+' / '+Math.round(50*S.st.sens)+' / '+Math.round(25*S.st.sens)+' м';
-  all().forEach(p=>{if(p._in&&dist(p)>radiusOf(p)*1.2)p._in=false;});
+  SEEDS.forEach(p=>{if(p._in&&dist(p)>radiusOf(p)*1.2)p._in=false;});
   save();sense();updateHUD();if(detailId)renderDetail(byId(detailId));});
-$('addPointBtn').onclick=()=>{SND.click();openAdd(null);};
 $('reloadMap').onclick=async()=>{
-  SND.click();$('loadChip').classList.add('show');
+  SND.click();$('loadChip').classList.add('show');$('loadTxt').textContent='Обновляем карту…';
   try{localStorage.removeItem(CITY_KEY);}catch(e){}
   provider=await pickProvider();
   map.setStyle(baseStyle(provider),{diff:false});
-  map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();loadBuildings(true);});
+  map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();syncTilt();loadBuildings(true);});
 };
-function randomTarget(){SND.click();const un=all().filter(p=>!found(p.id)),pool=un.length?un:all();
-  const p=pool[Math.floor(Math.random()*pool.length)];openDetail(p.id);toast('sense','🎲','Случайная цель',p.n+' · '+fmtD(dist(p)));}
+function randomTarget(){SND.click();const un=SEEDS.filter(p=>!found(p.id)),pool=un.length?un:SEEDS;
+  const p=pool[Math.floor(Math.random()*pool.length)];openDetail(p.id);}
 $('fabRandom').onclick=randomTarget;$('randomBtn2').onclick=randomTarget;
 $('exportBtn').onclick=()=>{
   SND.click();
   const data={app:'Городской Следопыт',district:'Измайлово',exported:new Date().toISOString(),
     xp:S.xp,level:LVLS[lvl()].n,walkedMeters:Math.round(S.walk),
-    spots:all().map(p=>({name:p.n,category:CATS[p.cat].n,size:SIZE[p.size].n,radiusM:RADI[p.size],address:p.addr,
-      lat:+p.lat.toFixed(5),lng:+p.lng.toFixed(5),found:found(p.id),foundAt:S.found[p.id]?new Date(S.found[p.id]).toISOString():null,custom:!!p.own}))};
+    spots:SEEDS.map(p=>({name:p.n,category:CATS[p.cat].n,size:SIZE[p.size].n,radiusM:RADI[p.size],address:p.addr,
+      lat:+p.lat.toFixed(5),lng:+p.lng.toFixed(5),found:found(p.id),foundAt:S.found[p.id]?new Date(S.found[p.id]).toISOString():null}))};
   const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(b);
   a.download='sledopyt-'+new Date().toISOString().slice(0,10)+'.json';a.click();
@@ -1066,8 +1041,8 @@ $('resetBtn').onclick=e=>{
   const b=e.currentTarget;
   if(!armT){b.textContent='Точно? Нажми ещё раз';SND.err();armT=setTimeout(()=>{b.textContent='↺ Сбросить прогресс';armT=null;},3200);return;}
   clearTimeout(armT);armT=null;b.textContent='↺ Сбросить прогресс';
-  const snap=JSON.stringify({found:S.found,xp:S.xp,custom:S.custom,badges:S.badges,walk:S.walk});
-  S.found={};S.xp=0;S.custom=[];S.badges=[];S.walk=0;
+  const snap=JSON.stringify({found:S.found,xp:S.xp,badges:S.badges,walk:S.walk});
+  S.found={};S.xp=0;S.badges=[];S.walk=0;
   closeOverlays();buildMarkers();renderJournal();sense();updateHUD();save();
   toast('err','↺','Прогресс сброшен','Чистая паутина.','Вернуть',()=>{Object.assign(S,JSON.parse(snap));
     buildMarkers();renderJournal();sense();updateHUD();save();},6500);
@@ -1086,11 +1061,10 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.s
   const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.appendChild(l);
 }catch(e){}})();
 
-/* ================= СТАРТ ================= */
+/* ============ СТАРТ ============ */
 function boot(){
   document.documentElement.dataset.theme=S.st.night?'night':'day';
   document.documentElement.dataset.labels=S.st.labels?'1':'0';
-  document.documentElement.dataset.d3=S.st.d3?'1':'0';
   $('themeTgl').setAttribute('aria-pressed',S.st.night);
   $('labelsTgl').setAttribute('aria-pressed',S.st.labels);
   $('soundTgl').setAttribute('aria-pressed',S.st.sound);
@@ -1098,14 +1072,14 @@ function boot(){
   $('fab3d').classList.toggle('on',S.st.d3);
   $('sensRange').value=S.st.sens;
   $('sensVal').textContent='×'+S.st.sens.toFixed(1)+' · '+Math.round(100*S.st.sens)+' / '+Math.round(50*S.st.sens)+' / '+Math.round(25*S.st.sens)+' м';
-  $('fCat').innerHTML=Object.keys(CATS).map(k=>'<option value="'+k+'">'+CATS[k].n+'</option>').join('');
   renderJournal();sizeFx();measure();apply('peek',false);updateHUD();
   if(typeof maplibregl==='undefined'){$('bootError').classList.add('show');return;}
   $('loadChip').classList.add('show');
   try{
-    map=new maplibregl.Map({container:'map',attributionControl:false,
-      style:baseStyle(PROVIDERS[0]),
-      center:[37.8005,55.8000],zoom:15.4,pitch:S.st.d3?45:0,bearing:-12,maxPitch:80,minZoom:12,maxZoom:19,
+    map=new maplibregl.Map({container:'map',attributionControl:false,style:baseStyle(PROVIDERS[0]),
+      center:[37.8005,55.7995],zoom:16.2,pitch:S.st.d3?45:0,bearing:0,
+      maxPitch:58,minZoom:14.4,maxZoom:19,
+      maxBounds:[[37.762,55.774],[37.842,55.830]],
       dragRotate:true,touchZoomRotate:true,antialias:true});
   }catch(e){$('bootError').classList.add('show');return;}
   map.on('error',()=>{});
@@ -1113,28 +1087,27 @@ function boot(){
     if(testMode){setPlayer(e.lngLat.lat,e.lngLat.lng,0);SND.click();return;}
     if(SH.pos!=='peek')apply('peek',true);
   });
-  map.on('move',()=>{if($('addForm').classList.contains('on')&&!draftPos)updatePos();});
+  map.on('zoom',syncTilt);map.on('pitch',syncTilt);map.on('rotate',syncTilt);
   map.on('idle',()=>{$('loadChip').classList.remove('show');});
   map.on('load',async()=>{
     const pel=document.createElement('div');pel.className='player-wrap';
     pel.innerHTML='<div class="player"><div class="wave"></div><svg class="arcs" viewBox="0 0 40 22"><path d="M12 18 A10 10 0 0 1 28 18"/><path d="M8 14 A15 15 0 0 1 32 14"/><path d="M4 10 A20 20 0 0 1 36 10"/></svg><div class="core"><svg viewBox="0 0 24 24"><path d="'+SPIDER+'"/><ellipse cx="12" cy="9" rx="2" ry="2.4" fill="#fff" stroke="none"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2" fill="#fff" stroke="none"/></svg></div></div>';
     playerMk=new maplibregl.Marker({element:pel,anchor:'center'}).setLngLat([player.lng,player.lat]).addTo(map);
-    buildMarkers();
-    styleReady=true;setupOverlays();sense();updateHUD();
+    buildMarkers();styleReady=true;setupOverlays();sense();updateHUD();syncTilt();
     try{map.setPadding({top:0,left:0,right:0,bottom:Math.round(visibleSheet())});}catch(e){}
-    provider=await pickProvider();
-    if(provider.id!==PROVIDERS[0].id){
-      map.setStyle(baseStyle(provider),{diff:false});
-      map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();loadBuildings(false);});
-    }else{loadBuildings(false);}
+    loadBuildings(false);
+    const p=await pickProvider();
+    if(p.id!==provider.id){provider=p;map.setStyle(baseStyle(p),{diff:false});
+      map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();syncTilt();
+        if(bldCount)loadBuildings(false);});}
   });
-  setTimeout(()=>{if(map)map.resize();measure();apply(SH.pos,false);sense();updateHUD();},400);
+  setTimeout(()=>{if(map)map.resize();measure();apply(SH.pos,false);sense();updateHUD();syncTilt();},400);
   setInterval(()=>{sense();updateHUD();if(S.walk>0)save();},1200);
   setInterval(radar,220);
   window.addEventListener('resize',()=>{sizeFx();if(map)map.resize();measure();apply(SH.pos,false);});
   if(!S.seen){S.seen=true;save();
     setTimeout(()=>toast('sense','🕷','Измайлово на связи','Включи GPS справа внизу — чутьё поведёт к находкам.'),1400);
-    setTimeout(()=>toast('gold','📶','Слушай шкалу сигнала','Чем ближе объект, тем чаще тики и больше делений. В зоне — красный баннер сверху.'),5600);
+    setTimeout(()=>toast('gold','🕸','Знак чутья в центре','Подходишь к объекту — он загорается. Тапни по нему, чтобы прочесть досье.'),5600);
   }
 }
 boot();
