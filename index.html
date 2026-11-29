@@ -51,10 +51,12 @@ input,select,textarea{font-family:var(--fb);color:var(--ink)}
 }
 #map{position:absolute;inset:0;z-index:1}
 .maplibregl-map{font-family:var(--fb)}
-.maplibregl-canvas{outline:none;z-index:1}
-#city{z-index:2}
-.maplibregl-marker{z-index:3!important}
+.maplibregl-canvas{outline:none}
 .maplibregl-ctrl-attrib,.maplibregl-ctrl-logo{display:none!important}
+#cityCanvas{position:absolute;inset:0;z-index:3;pointer-events:none}
+#pins{position:absolute;inset:0;z-index:4;pointer-events:none}
+#pins .mk-wrap,#pins .player-wrap{position:absolute;left:0;top:0;will-change:transform}
+#pins .mk-wrap{pointer-events:auto;cursor:pointer}
 #sky{position:absolute;left:0;right:0;top:0;height:34%;z-index:2;pointer-events:none;opacity:0;transition:opacity .4s;
   background:linear-gradient(180deg,#050a14 4%,rgba(9,22,42,.86) 42%,rgba(20,52,86,.22) 78%,transparent)}
 html[data-theme="day"] #sky{background:linear-gradient(180deg,#e7e1d0 4%,rgba(231,225,208,.8) 45%,transparent)}
@@ -92,7 +94,6 @@ html[data-tilt="1"] #sky{opacity:1}
 #orbName{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:254px}
 #orbHint{font-family:var(--fd);font-size:9.5px;letter-spacing:.12em;color:var(--red)}
 
-.mk-wrap{cursor:pointer;will-change:transform}
 .pin{position:relative;display:grid;place-items:center;border-radius:50%;transform:scale(var(--mks));
   border:2.5px solid var(--bg0);box-shadow:0 4px 14px rgba(0,0,0,.6);transition:transform .2s,box-shadow .2s}
 .pin svg{width:56%;height:56%;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -112,7 +113,6 @@ html[data-tilt="1"] #sky{opacity:1}
   font-size:9.5px;font-weight:700;color:var(--ink);text-shadow:0 1px 3px var(--bg0),0 0 6px var(--bg0);pointer-events:none}
 html[data-labels="0"] .plabel,html[data-far="1"] .plabel{display:none}
 html[data-far="1"] .pin.inzone .plabel,html[data-far="1"] .pin.sel .plabel{display:block}
-.player-wrap{pointer-events:none}
 .player{position:relative;width:46px;height:46px;display:grid;place-items:center}
 .player .core{width:24px;height:24px;border-radius:50%;background:var(--red);border:2.5px solid #fff;
   box-shadow:0 0 18px rgba(255,46,77,1);display:grid;place-items:center;z-index:2}
@@ -295,6 +295,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 <div id="app">
   <div id="map"></div>
   <div id="sky"></div>
+  <canvas id="cityCanvas"></canvas>
+  <div id="pins"></div>
   <canvas id="fx"></canvas>
   <div id="vignette"></div>
   <div id="grain"></div>
@@ -484,13 +486,19 @@ function toast(kind,ico,title,msg,act,fn,ttl){
   setTimeout(kill,ttl||4200);
 }
 
-/* ============ ПОДЛОЖКА ============ */
+/* ============ КАРТА-ПОДЛОЖКА ============ */
 const BBOX={s:55.7895,w:37.7925,n:55.8145,e:37.8115};
+const BLD_MINF=13.5;
 const PAL={
-  night:{bg:'#071426',shadow:'#02070d',side:'#123c58',top:'#2a6b96',edge:'#54b4e0',zone:'#3fc1ff',op:.4,bri:.6},
-  day:{bg:'#e7e1d0',shadow:'#8a97a8',side:'#aebfd0',top:'#e2ecf5',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
+  night:{bg:'#071426',bld:'#2a6b96',shadow:'#040d18',edge:'#54b4e0',zone:'#3fc1ff',op:.4,bri:.6},
+  day:{bg:'#e7e1d0',bld:'#cfdcea',shadow:'#93a3b4',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
 };
 const pal=()=>S.st.night?PAL.night:PAL.day;
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  const r=clamp((n>>16)+amt,0,255),g=clamp((n>>8&255)+amt,0,255),b=clamp((n&255)+amt,0,255);
+  return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
 const PROVIDERS=[
   {id:'esri',probe:'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/12/1279/2478',
    tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],max:16},
@@ -515,6 +523,7 @@ function applyBasePaint(){
     map.setPaintProperty('base','raster-opacity',P.op);
     map.setPaintProperty('base','raster-brightness-max',P.bri);
   }catch(e){}
+  requestDraw();
 }
 function pitchCap(){const z=map?map.getZoom():15;
   return z>=16.6?52:z>=16?46:z>=15.4?34:z>=14.9?20:z>=14?10:0;}
@@ -528,7 +537,6 @@ function tiltLight(){
   if(off!==lastOff){$('fabNorth').classList.toggle('off-north',off);lastOff=off;}
   const t=map.getPitch()>12?'1':'0';
   if(t!==lastTilt){document.documentElement.dataset.tilt=t;lastTilt=t;}
-  cityDirty=true;startCity();
 }
 function tiltHeavy(){
   if(!map)return;
@@ -548,7 +556,7 @@ function goTo(lat,lng,zoom){
   else map.flyTo(Object.assign({duration:650,essential:true},opt));
 }
 
-/* ============ ДАННЫЕ КВАРТАЛОВ ============ */
+/* ============ КВАРТАЛЫ: данные ============ */
 const CITY_KEY='sledopyt_bld_v10';
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function stylizedCity(){
@@ -673,85 +681,109 @@ function race(plan,ms){
   });
 }
 
-/* ============ СВОЙ CANVAS-РЕНДЕР КВАРТАЛОВ ============ */
-let cityCv=null,cityCtx=null,cityData=null,cityDirty=true,cityRaf=null,cityAttached=false;
-function attachCity(){
-  if(cityAttached||!map)return;
-  cityAttached=true;
-  cityCv=document.createElement('canvas');
-  cityCv.id='city';
-  cityCv.style.cssText='position:absolute;inset:0;pointer-events:none';
-  map.getCanvasContainer().appendChild(cityCv);
-  cityCtx=cityCv.getContext('2d');
-  sizeCity();
-  ['move','zoom','rotate','pitch','resize'].forEach(ev=>map.on(ev,()=>{cityDirty=true;startCity();}));
-  cityDirty=true;startCity();
-}
+/* ============ КВАРТАЛЫ: отрисовка на canvas ============ */
+const cityCanvas=$('cityCanvas'),cctx=cityCanvas.getContext('2d');
+let cityRings=null,cityOrder=null,cityCount=0,bldMode='none',lastCity=null,drawQueued=false;
 function sizeCity(){
-  if(!cityCv||!map)return;
-  const r=map.getCanvasContainer().getBoundingClientRect();
-  const dpr=Math.min(devicePixelRatio||1,2);
-  cityCv.width=Math.max(1,Math.round(r.width*dpr));
-  cityCv.height=Math.max(1,Math.round(r.height*dpr));
-  cityCv.style.width=r.width+'px';cityCv.style.height=r.height+'px';
-  if(cityCtx)cityCtx.setTransform(dpr,0,0,dpr,0,0);
+  const r=$('app').getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+  cityCanvas.width=Math.max(1,r.width*dpr);cityCanvas.height=Math.max(1,r.height*dpr);
+  cityCanvas.style.width=r.width+'px';cityCanvas.style.height=r.height+'px';
+  cctx.setTransform(dpr,0,0,dpr,0,0);
+  requestDraw();
 }
-function startCity(){if(cityRaf===null)cityRaf=requestAnimationFrame(drawCity);}
-function drawCity(){
-  cityRaf=null;
-  if(!cityCtx||!map)return;
-  const w=cityCv.clientWidth,h=cityCv.clientHeight;
-  cityCtx.clearRect(0,0,w,h);
-  if(!cityData||!cityData.r.length)return;
-  const z=map.getZoom();
-  if(z<13.4)return;
-  const P=pal();
-  const pitch=map.getPitch()*Math.PI/180;
-  const vertK=Math.pow(2,z-17)*0.5*(S.st.d3?(pitch*0.9+0.22):0);
-  const items=[];
-  for(let i=0;i<cityData.r.length;i++){
-    const f=cityData.r[i],n=f.length/2;
-    const px=new Array(n),py=new Array(n);
-    let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
-    for(let m=0;m<n;m++){
-      const pt=map.project([f[m*2],f[m*2+1]]);
-      px[m]=pt.x;py[m]=pt.y;
-      if(pt.x<minx)minx=pt.x;if(pt.x>maxx)maxx=pt.x;
-      if(pt.y<miny)miny=pt.y;if(pt.y>maxy)maxy=pt.y;
-    }
-    if(maxx<-40||minx>w+40||maxy<-60||miny>h+60)continue;
-    items.push({px:px,py:py,cy:maxy,hgt:cityData.h[i]||14});
+function setCityData(c){
+  if(!c||!c.r||!c.r.length){cityRings=null;cityCount=0;requestDraw();return false;}
+  cityRings=new Array(c.r.length);
+  for(let i=0;i<c.r.length;i++){
+    const f=c.r[i],n=f.length/2,pts=new Array(n);let key=-90;
+    for(let m=0;m<n;m++){pts[m]=[f[m*2],f[m*2+1]];if(pts[m][1]>key)key=pts[m][1];}
+    cityRings[i]={pts:pts,h:c.h[i]||14,key:key};
   }
-  items.sort((a,b)=>a.cy-b.cy);
-  const c=cityCtx;
-  c.lineJoin='round';
-  for(let t=0;t<items.length;t++){
-    const it=items[t];
-    const vert=it.hgt*vertK;
-    c.beginPath();
-    for(let m=0;m<it.px.length;m++){const X=it.px[m]+4,Y=it.py[m]+5;m?c.lineTo(X,Y):c.moveTo(X,Y);}
-    c.closePath();c.globalAlpha=.8;c.fillStyle=P.shadow;c.fill();
-    c.beginPath();
-    for(let m=0;m<it.px.length;m++){m?c.lineTo(it.px[m],it.py[m]):c.moveTo(it.px[m],it.py[m]);}
-    c.closePath();c.globalAlpha=1;c.fillStyle=P.side;c.fill();
-    if(vert>0.7){
-      c.beginPath();
-      for(let m=0;m<it.px.length;m++){const X=it.px[m],Y=it.py[m]-vert;m?c.lineTo(X,Y):c.moveTo(X,Y);}
-      c.closePath();
-    }
-    c.fillStyle=P.top;c.fill();
-    c.strokeStyle=P.edge;c.lineWidth=.8;c.globalAlpha=.85;c.stroke();c.globalAlpha=1;
-  }
-}
-function mountCity(c,label){
-  if(!c||!c.r||!c.r.length)return false;
-  cityData=c;
-  $('bldStatus').textContent=label+' · '+c.r.length+' домов';
-  cityDirty=true;startCity();
+  cityOrder=cityRings.map((_,i)=>i).sort((a,b)=>cityRings[b].key-cityRings[a].key);
+  cityCount=c.r.length;lastCity=c;
+  requestDraw();
   return true;
 }
-function showStylized(){mountCity(stylizedCity(),'встроенная застройка');}
+function requestDraw(){if(drawQueued||!map)return;drawQueued=true;requestAnimationFrame(()=>{drawQueued=false;drawCity();layoutPins();});}
+function ringPath(pts,ox,oy,w,h){
+  let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  cctx.beginPath();
+  for(let i=0;i<pts.length;i++){
+    const p=map.project(pts[i]);
+    const x=p.x+ox,y=p.y+oy;
+    if(x<minx)minx=x;if(x>maxx)maxx=x;if(y<miny)miny=y;if(y>maxy)maxy=y;
+    if(i)cctx.lineTo(x,y);else cctx.moveTo(x,y);
+  }
+  cctx.closePath();
+  return !(maxx<0||minx>w||maxy<0||miny>h);
+}
+function drawCity(){
+  if(!map)return;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  const w=cityCanvas.width/dpr,h=cityCanvas.height/dpr;
+  cctx.clearRect(0,0,w,h);
+  const P=pal();
+  const z=map.getZoom();
+  if(cityRings&&z>=BLD_MINF){
+    const TR=[[2,3],[4,5],[7,9]];
+    const lw=z>16?1:.7;
+    for(let oi=0;oi<cityOrder.length;oi++){
+      const rg=cityRings[cityOrder[oi]];
+      const cls=rg.h<20?0:rg.h<35?1:2;
+      if(S.st.d3){
+        if(ringPath(rg.pts,TR[cls][0],TR[cls][1],w,h)){cctx.globalAlpha=.92;cctx.fillStyle=P.shadow;cctx.fill();}
+      }
+      if(ringPath(rg.pts,0,0,w,h)){
+        cctx.globalAlpha=1;cctx.fillStyle=shade(P.bld,(cls-1)*16);cctx.fill();
+        cctx.strokeStyle=P.edge;cctx.lineWidth=lw;cctx.stroke();
+      }
+    }
+    cctx.globalAlpha=1;
+  }
+  if(acc>3){
+    const c0=map.project([player.lng,player.lat]);
+    const px=map.project([player.lng+acc/(111320*Math.cos(player.lat*Math.PI/180)),player.lat]);
+    const py=map.project([player.lng,player.lat+acc/110540]);
+    const rx=Math.abs(px.x-c0.x),ry=Math.abs(py.y-c0.y);
+    cctx.beginPath();cctx.ellipse(c0.x,c0.y,rx,ry,0,0,6.2832);
+    cctx.fillStyle='rgba(47,123,255,.08)';cctx.fill();
+    cctx.strokeStyle='rgba(47,123,255,.5)';cctx.lineWidth=1;cctx.stroke();
+  }
+  const zp=byId(detailId)||zonePlace;
+  if(zp&&!found(zp.id)){
+    const r=radiusOf(zp),c0=map.project([zp.lng,zp.lat]);
+    const px=map.project([zp.lng+r/(111320*Math.cos(zp.lat*Math.PI/180)),zp.lat]);
+    const py=map.project([zp.lng,zp.lat+r/110540]);
+    const rx=Math.abs(px.x-c0.x),ry=Math.abs(py.y-c0.y);
+    const col=CATS[zp.cat].c;
+    cctx.beginPath();cctx.ellipse(c0.x,c0.y,rx,ry,0,0,6.2832);
+    cctx.fillStyle=hexA(col,.10);cctx.fill();
+    cctx.setLineDash([6,6]);cctx.strokeStyle=col;cctx.lineWidth=1.6;cctx.stroke();cctx.setLineDash([]);
+  }
+}
+function hexA(hex,a){
+  const n=parseInt(hex.slice(1),16);
+  return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')';
+}
+function initBuildings(force){
+  try{
+    if(!force){
+      const raw=localStorage.getItem(CITY_KEY);
+      if(raw){const c=JSON.parse(raw);
+        if(c&&c.r&&c.r.length&&setCityData(c)){bldMode='real';$('bldStatus').textContent='настоящие контуры · '+cityCount+' домов';kickReal();return;}}
+    }
+    if(setCityData(stylizedCity())){bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+cityCount+' домов';}
+    else{$('bldStatus').textContent='застройка не собралась';}
+  }catch(e){$('bldStatus').textContent='ошибка: '+(e&&e.message?e.message:e);}
+  kickReal();
+}
+async function kickReal(){
+  const ok=await tryRealBuildings(true);
+  if(ok)return;
+  if(bldMode==='stylized')$('bldStatus').textContent='встроенная застройка · '+cityCount+' домов';
+}
 async function tryRealBuildings(silent){
+  if(!map)return false;
   const plans=[
     [{u:MIRRORS[0],p:1},{u:MIRRORS[1],p:1}],
     [{u:MIRRORS[2],p:1},{u:MIRRORS[3],p:1}],
@@ -760,88 +792,75 @@ async function tryRealBuildings(silent){
   for(const plan of plans){
     try{
       const c=await race(plan,16000);
-      if(mountCity(c,'настоящие контуры')){
+      if(setCityData(c)){
+        bldMode='real';
+        $('bldStatus').textContent='настоящие контуры · '+cityCount+' домов';
         setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<1800000)localStorage.setItem(CITY_KEY,s);}catch(e){}},900);
-        if(!silent)toast('ok','🏙','Настоящие контуры',c.r.length+' домов из OpenStreetMap.');
+        if(!silent)toast('ok','🏙','Настоящие контуры',cityCount+' домов из OpenStreetMap.');
         return true;
       }
     }catch(e){}
   }
   return false;
 }
-async function initBuildings(){
-  attachCity();
-  try{const raw=localStorage.getItem(CITY_KEY);
-    if(raw){const c=JSON.parse(raw);
-      if(c&&c.r&&c.r.length&&mountCity(c,'настоящие контуры')){tryRealBuildings(true);return;}}}catch(e){}
-  showStylized();
-  tryRealBuildings(true);
-}
-
-/* ============ ОВЕРЛЕИ ============ */
-function circleGeo(lng,lat,r,steps){
-  steps=steps||40;const dx=r/(111320*Math.cos(lat*Math.PI/180)),dy=r/110540,c=[];
-  for(let i=0;i<=steps;i++){const a=i/steps*Math.PI*2;c.push([lng+dx*Math.cos(a),lat+dy*Math.sin(a)]);}
-  return {type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[c]}}]};
-}
-const EMPTY={type:'FeatureCollection',features:[]};
-function setupOverlays(){
-  if(!map.getSource('acc'))map.addSource('acc',{type:'geojson',data:EMPTY});
-  if(!map.getSource('zone'))map.addSource('zone',{type:'geojson',data:EMPTY});
-  if(!map.getLayer('acc-fill'))map.addLayer({id:'acc-fill',type:'fill',source:'acc',paint:{'fill-color':'#2f7bff','fill-opacity':.07}});
-  if(!map.getLayer('acc-line'))map.addLayer({id:'acc-line',type:'line',source:'acc',paint:{'line-color':'#2f7bff','line-width':1,'line-opacity':.45}});
-  if(!map.getLayer('zone-fill'))map.addLayer({id:'zone-fill',type:'fill',source:'zone',paint:{'fill-color':'#ff2e4d','fill-opacity':.1}});
-  if(!map.getLayer('zone-line'))map.addLayer({id:'zone-line',type:'line',source:'zone',paint:{'line-color':'#ff2e4d','line-width':1.6,'line-dasharray':[3,3],'line-opacity':.95}});
-}
 function set3d(on){
   S.st.d3=on;save();
   $('tgl3d').setAttribute('aria-pressed',on);$('fab3d').classList.toggle('on',on);
   if(map)map.easeTo({pitch:on?Math.min(45,pitchCap()):0,duration:600});
-  cityDirty=true;startCity();
+  requestDraw();
 }
 
-/* ============ ИГРОК ============ */
+/* ============ МЕТКИ (DOM) ============ */
 let player={lat:55.79402,lng:37.79930},acc=0,gpsOn=false,testMode=false,firstFix=true,watchId=null;
-let playerMk=null,markers={};
+const pinsEls={};let playerEl=null;
+function pinHTML(p){const c=CATS[p.cat];
+  return '<div class="pin '+p.size+(found(p.id)?' found':'')+'" style="background:'+c.c+';color:'+c.c+'">'+
+    '<span class="halo"></span><svg viewBox="0 0 24 24" stroke="'+c.fg+'"><path d="'+c.i+'"/></svg>'+
+    '<span class="chk"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l6 6L20 5"/></svg></span>'+
+    '<span class="plabel">'+esc(p.n)+'</span></div>';}
+function buildPins(){
+  const box=$('pins');box.innerHTML='';
+  SEEDS.forEach(p=>{
+    const el=document.createElement('div');el.className='mk-wrap';el.innerHTML=pinHTML(p);
+    el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();SND.click();openDetail(p.id);});
+    box.appendChild(el);pinsEls[p.id]=el;
+  });
+  playerEl=document.createElement('div');playerEl.className='player-wrap';
+  playerEl.innerHTML='<div class="player"><div class="wave"></div><svg class="arcs" viewBox="0 0 40 22"><path d="M12 18 A10 10 0 0 1 28 18"/><path d="M8 14 A15 15 0 0 1 32 14"/><path d="M4 10 A20 20 0 0 1 36 10"/></svg><div class="core"><svg viewBox="0 0 24 24"><path d="'+SPIDER+'"/><ellipse cx="12" cy="9" rx="2" ry="2.4" fill="#fff" stroke="none"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2" fill="#fff" stroke="none"/></svg></div></div>';
+  box.appendChild(playerEl);
+  refreshPins();requestDraw();
+}
+function layoutPins(){
+  if(!map)return;
+  SEEDS.forEach(p=>{const el=pinsEls[p.id];if(!el)return;
+    const pt=map.project([p.lng,p.lat]);
+    el.style.transform='translate('+pt.x+'px,'+pt.y+'px) translate(-50%,-50%)';});
+  if(playerEl){const pt=map.project([player.lng,player.lat]);
+    playerEl.style.transform='translate('+pt.x+'px,'+pt.y+'px) translate(-50%,-50%)';}
+}
+function refreshPins(){
+  SEEDS.forEach(p=>{const el=pinsEls[p.id];if(!el)return;const pin=el.querySelector('.pin');if(!pin)return;
+    pin.classList.toggle('found',found(p.id));pin.classList.toggle('sel',detailId===p.id);
+    const d=dist(p),r=radiusOf(p);
+    pin.classList.toggle('inzone',!found(p.id)&&d<=r);
+    pin.classList.toggle('near',!found(p.id)&&d<=r*3);});
+}
 function dist(p){
   const R=6371000,t=Math.PI/180;
   const dLat=(p.lat-player.lat)*t,dLng=(p.lng-player.lng)*t;
   const a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(player.lat*t)*Math.cos(p.lat*t)*Math.sin(dLng/2)*Math.sin(dLng/2);
   return 2*R*Math.asin(Math.min(1,Math.sqrt(a)));
 }
-function pinHTML(p){const c=CATS[p.cat];
-  return '<div class="pin '+p.size+(found(p.id)?' found':'')+'" style="background:'+c.c+';color:'+c.c+'">'+
-    '<span class="halo"></span><svg viewBox="0 0 24 24" stroke="'+c.fg+'"><path d="'+c.i+'"/></svg>'+
-    '<span class="chk"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l6 6L20 5"/></svg></span>'+
-    '<span class="plabel">'+esc(p.n)+'</span></div>';}
-function buildMarkers(){
-  Object.keys(markers).forEach(id=>{markers[id].remove();delete markers[id];});
-  SEEDS.forEach(p=>{
-    const el=document.createElement('div');el.className='mk-wrap';el.innerHTML=pinHTML(p);
-    el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();SND.click();openDetail(p.id);});
-    markers[p.id]=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([p.lng,p.lat]).addTo(map);
-  });
-  refreshPins();
-}
-function refreshPins(){
-  SEEDS.forEach(p=>{const m=markers[p.id];if(!m)return;const pin=m.getElement().querySelector('.pin');if(!pin)return;
-    pin.classList.toggle('found',found(p.id));pin.classList.toggle('sel',detailId===p.id);
-    const d=dist(p),r=radiusOf(p);
-    pin.classList.toggle('inzone',!found(p.id)&&d<=r);
-    pin.classList.toggle('near',!found(p.id)&&d<=r*3);});
-}
-function updateAcc(){if(map&&map.getSource('acc'))map.getSource('acc').setData(acc>3?circleGeo(player.lng,player.lat,acc):EMPTY);}
 function setPlayer(lat,lng,a){
   const prev=player;player={lat:lat,lng:lng};acc=a||0;
   if(gpsOn&&!testMode){const d=dist(prev);if(d<200)S.walk+=d;}
-  if(playerMk)playerMk.setLngLat([lng,lat]);
-  updateAcc();sense();updateHUD();
+  sense();updateHUD();requestDraw();
 }
 function focusPlace(p,z){goTo(p.lat,p.lng,z||17);}
 function focusPlayer(){goTo(player.lat,player.lng,Math.max(map.getZoom(),16.6));}
 
 /* ============ ЧУТЬЁ ============ */
-let sensing=false,zonePlace=null,nearest=null,lastZonePing=0,lastTick=0;
+let sensing=false,zonePlace=null,nearest=null,lastZonePing=0,lastTick=0,detailId=null;
 function sense(){
   let any=false,zone=null,zd=1e9,near=null,nd=1e9;
   SEEDS.forEach(p=>{
@@ -853,10 +872,10 @@ function sense(){
     else if(d>r*1.2&&p._in)p._in=false;});
   nearest=near;zonePlace=zone;
   if(any!==sensing){sensing=any;$('vignette').classList.toggle('on',any);}
-  const pe=document.querySelector('.player');if(pe)pe.classList.toggle('sensing',any);
+  if(playerEl)playerEl.querySelector('.player').classList.toggle('sensing',any);
   updateOrb();
   if(detailId)updateDetailLive();
-  refreshPins();drawZone();
+  refreshPins();requestDraw();
 }
 function updateOrb(){
   const orb=$('orb'),p=zonePlace;
@@ -864,14 +883,6 @@ function updateOrb(){
   orb.classList.add('show');
   $('orbName').textContent=p.n;
   $('orbHint').textContent='СОБРАТЬ И ОТКРЫТЬ · '+fmtD(dist(p));
-}
-function drawZone(){
-  if(!map||!map.getSource('zone'))return;
-  const p=byId(detailId)||zonePlace;
-  if(!p||found(p.id)){map.getSource('zone').setData(EMPTY);return;}
-  const c=CATS[p.cat].c;
-  map.getSource('zone').setData(circleGeo(p.lng,p.lat,radiusOf(p)));
-  try{map.setPaintProperty('zone-line','line-color',c);map.setPaintProperty('zone-fill','fill-color',c);}catch(e){}
 }
 function setSignal(n){
   const bars=$('signal').children;
@@ -1036,12 +1047,11 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
   if(b.dataset.tab==='journal')renderJournal();}));
 
 /* ============ ДОСЬЕ ============ */
-let detailId=null;
 function openDetail(id){
   const p=byId(id);if(!p)return;detailId=id;renderDetail(p);
   $('detail').classList.add('on');
   if(SH.pos==='peek')apply('half',true);
-  refreshPins();drawZone();focusPlace(p);
+  refreshPins();requestDraw();focusPlace(p);
 }
 function renderDetail(p){
   const c=CATS[p.cat],f=found(p.id),d=dist(p),r=radiusOf(p);
@@ -1072,7 +1082,7 @@ function updateDetailLive(){
   if(zn)zn.textContent=inZ?'✓ Ты в зоне — фиксируй!':'Подойти ещё на '+fmtD(Math.max(0,d-r))+' · зона '+r+' м';
   if(dc){dc.disabled=!inZ;dc.textContent=inZ?'🕸 Зафиксировать находку':'Подойди ближе · '+fmtD(d);}
 }
-function closeOverlays(){$('detail').classList.remove('on');detailId=null;refreshPins();drawZone();}
+function closeOverlays(){$('detail').classList.remove('on');detailId=null;refreshPins();requestDraw();}
 $('detailBack').onclick=()=>{SND.click();closeOverlays();};
 (function(){const h=document.querySelector('.ohead');let od=null;
   h.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;od={y:e.clientY};});
@@ -1133,8 +1143,7 @@ $('soundTgl').onclick=()=>{SND.click();setSound(!S.st.sound);};
 $('themeTgl').onclick=()=>{SND.click();S.st.night=!S.st.night;
   document.documentElement.dataset.theme=S.st.night?'night':'day';
   document.querySelector('meta[name=theme-color]').setAttribute('content',S.st.night?'#050a14':'#e7e1d0');
-  $('themeTgl').setAttribute('aria-pressed',S.st.night);applyBasePaint();save();
-  cityDirty=true;startCity();};
+  $('themeTgl').setAttribute('aria-pressed',S.st.night);applyBasePaint();save();};
 $('tgl3d').onclick=()=>{SND.click();set3d(!S.st.d3);};
 $('fab3d').onclick=()=>{SND.click();set3d(!S.st.d3);};
 $('fabNorth').onclick=()=>{SND.click();if(map)map.easeTo({bearing:0,pitch:S.st.d3?Math.min(45,pitchCap()):0,duration:550});};
@@ -1149,7 +1158,8 @@ $('reloadMap').onclick=async()=>{
   try{localStorage.removeItem(CITY_KEY);}catch(e){}
   const ok=await tryRealBuildings(false);
   $('loadChip').classList.remove('show');
-  if(!ok){showStylized();toast('err','🏙','Источник не ответил','Остаётся встроенная застройка района.');}
+  if(!ok){setCityData(stylizedCity());bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+cityCount+' домов';
+    toast('err','🏙','Источник не ответил','Остаётся встроенная застройка района.');}
 };
 function randomTarget(){SND.click();const un=SEEDS.filter(p=>!found(p.id)),pool=un.length?un:SEEDS;
   const p=pool[Math.floor(Math.random()*pool.length)];openDetail(p.id);}
@@ -1173,9 +1183,9 @@ $('resetBtn').onclick=e=>{
   clearTimeout(armT);armT=null;b.textContent='↺ Сбросить прогресс';
   const snap=JSON.stringify({found:S.found,xp:S.xp,badges:S.badges,walk:S.walk});
   S.found={};S.xp=0;S.badges=[];S.walk=0;
-  closeOverlays();buildMarkers();renderJournal();sense();updateHUD();save();
+  closeOverlays();refreshPins();renderJournal();sense();updateHUD();save();
   toast('err','↺','Прогресс сброшен','Чистая паутина.','Вернуть',()=>{Object.assign(S,JSON.parse(snap));
-    buildMarkers();renderJournal();sense();updateHUD();save();},6500);
+    refreshPins();renderJournal();sense();updateHUD();save();},6500);
 };
 
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
@@ -1202,7 +1212,7 @@ function boot(){
   $('fab3d').classList.toggle('on',S.st.d3);
   $('sensRange').value=S.st.sens;
   $('sensVal').textContent='×'+S.st.sens.toFixed(1)+' · '+Math.round(100*S.st.sens)+' / '+Math.round(50*S.st.sens)+' / '+Math.round(25*S.st.sens)+' м';
-  renderJournal();sizeFx();measure();apply('peek',false);updateHUD();
+  renderJournal();sizeFx();sizeCity();measure();apply('peek',false);updateHUD();
   if(typeof maplibregl==='undefined'){$('bootError').classList.add('show');return;}
   $('loadChip').classList.add('show');
   try{
@@ -1216,20 +1226,24 @@ function boot(){
     if(testMode){setPlayer(e.lngLat.lat,e.lngLat.lng,0);SND.click();return;}
     if(SH.pos!=='peek')apply('peek',true);
   });
-  map.on('zoom',tiltLight);map.on('pitch',tiltLight);map.on('rotate',tiltLight);
+  map.on('zoom',()=>{tiltLight();requestDraw();});
+  map.on('pitch',()=>{tiltLight();requestDraw();});
+  map.on('rotate',()=>{tiltLight();requestDraw();});
+  map.on('move',requestDraw);
   map.on('zoomend',tiltHeavy);map.on('pitchend',tiltHeavy);map.on('moveend',tiltHeavy);
   map.on('idle',()=>{$('loadChip').classList.remove('show');});
-  map.on('load',async()=>{
-    const pel=document.createElement('div');pel.className='player-wrap';
-    pel.innerHTML='<div class="player"><div class="wave"></div><svg class="arcs" viewBox="0 0 40 22"><path d="M12 18 A10 10 0 0 1 28 18"/><path d="M8 14 A15 15 0 0 1 32 14"/><path d="M4 10 A20 20 0 0 1 36 10"/></svg><div class="core"><svg viewBox="0 0 24 24"><path d="'+SPIDER+'"/><ellipse cx="12" cy="9" rx="2" ry="2.4" fill="#fff" stroke="none"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2" fill="#fff" stroke="none"/></svg></div></div>';
-    playerMk=new maplibregl.Marker({element:pel,anchor:'center'}).setLngLat([player.lng,player.lat]).addTo(map);
-    buildMarkers();styleReady=true;setupOverlays();sense();updateHUD();tiltHeavy();
-    try{map.setPadding({top:0,left:0,right:0,bottom:Math.round(visibleSheet())});}catch(e){}
-    initBuildings();
-    const p=await pickProvider();
-    if(p.id!==provider.id){provider=p;map.setStyle(baseStyle(p),{diff:false});
-      map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();tiltHeavy();
-        cityDirty=true;startCity();});}
+  map.on('load',()=>{
+    try{
+      styleReady=true;
+      buildPins();
+      sense();updateHUD();tiltHeavy();
+      try{map.setPadding({top:0,left:0,right:0,bottom:Math.round(visibleSheet())});}catch(e){}
+      initBuildings(false);
+      pickProvider().then(p=>{
+        if(p.id!==provider.id){provider=p;map.setStyle(baseStyle(p),{diff:false});
+          map.once('style.load',()=>{styleReady=true;applyBasePaint();requestDraw();});}
+      });
+    }catch(e){$('bldStatus').textContent='сбой старта: '+(e&&e.message?e.message:e);}
   });
   setTimeout(()=>{if(map)map.resize();sizeCity();measure();apply(SH.pos,false);sense();updateHUD();tiltHeavy();},400);
   setInterval(()=>{sense();updateHUD();if(S.walk>0)save();},1200);
