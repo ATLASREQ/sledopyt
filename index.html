@@ -356,18 +356,18 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <div class="card"><h3>ПАТРУЛЬ</h3>
           <div class="set"><div class="lbl"><b>GPS</b><span id="gpsStatus">выключен</span></div><button class="tgl" id="gpsTgl" aria-pressed="false"></button></div>
           <div class="set"><div class="lbl"><b>Чувствительность чутья</b><span id="sensVal">×1.0 · 100 / 50 / 25 м</span></div><input type="range" id="sensRange" min="0.5" max="2" step="0.1" value="1"></div>
-          <div class="set"><div class="lbl"><b>Объёмные дома</b><span id="bldStatus">ждём карту…</span></div><button class="tgl" id="tgl3d" aria-pressed="true"></button></div>
+          <div class="set"><div class="lbl"><b>Объёмные дома</b><span id="bldStatus">встроенная застройка</span></div><button class="tgl" id="tgl3d" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Ночная карта</b><span>тёмные кварталы</span></div><button class="tgl" id="themeTgl" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Подписи меток</b><span>названия точек на карте</span></div><button class="tgl" id="labelsTgl" aria-pressed="true"></button></div>
           <div class="set"><div class="lbl"><b>Звук и вибрация</b><span>сигнал чутья</span></div><button class="tgl" id="soundTgl" aria-pressed="true"></button></div>
           <div class="set" id="testRow" style="display:none"><div class="lbl"><b>Тестовый режим</b><span>тап по карте телепортирует</span></div><button class="tgl" id="testTgl" aria-pressed="false"></button></div>
         </div>
-        <button class="btn" id="reloadMap">↻ Перезагрузить карту и дома</button>
+        <button class="btn" id="reloadMap">↻ Попробовать настоящие контуры домов</button>
         <div class="card"><h3>РАДИУСЫ</h3>
           <div class="note"><b style="color:var(--cyan)">Крупный</b> — дом, парк: <b>100 м</b><br>
           <b style="color:var(--amber)">Средний</b> — панно, памятник: <b>50 м</b><br>
           <b style="color:var(--magenta)">Малый</b> — граффити, деталь: <b>25 м</b><br>
-          <span style="opacity:.8">Карта свободная: отдаляй до общего плана Москвы и панорамируй куда угодно. Объёмные дома включаются при приближении к району.</span></div>
+          <span style="opacity:.8">Карта свободная: отдаляй до общего плана и панорамируй куда угодно. Объём включается при приближении к району.</span></div>
         </div>
         <button class="btn" id="randomBtn2">🎲 Случайная цель</button>
         <button class="btn btn-danger" id="resetBtn">↺ Сбросить прогресс</button>
@@ -483,8 +483,8 @@ function toast(kind,ico,title,msg,act,fn,ttl){
 }
 
 /* ============ ПОДЛОЖКА ============ */
-const BBOX={s:55.7915,w:37.7945,n:55.8125,e:37.8095};
-const BLD_MINZ=15.6,BLD_MINF=13;
+const BBOX={s:55.7895,w:37.7925,n:55.8145,e:37.8115};
+const BLD_MINZ=15.4,BLD_MINF=13;
 const PAL={
   night:{bg:'#071426',bld:'#1d5478',edge:'#4aa3cf',zone:'#3fc1ff',op:.4,bri:.6},
   day:{bg:'#e7e1d0',bld:'#b9cbdd',edge:'#7f97b0',zone:'#1f5fe0',op:.9,bri:1}
@@ -496,7 +496,7 @@ const PROVIDERS=[
   {id:'osm',probe:'https://tile.openstreetmap.org/12/2478/1279.png',
    tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],max:19}
 ];
-let map=null,provider=PROVIDERS[0],styleReady=false,bldCount=0,lastCity=null;
+let map=null,provider=PROVIDERS[0],styleReady=false,bldCount=0,lastCity=null,bldMode='none';
 function probe(url,ms){return new Promise(res=>{const img=new Image();let done=false;
   const t=setTimeout(()=>{if(!done){done=true;img.src='';res(false);}},ms||4500);
   img.onload=()=>{if(!done){done=true;clearTimeout(t);res(true);}};
@@ -550,8 +550,42 @@ function goTo(lat,lng,zoom){
 }
 
 /* ============ КВАРТАЛЫ ============ */
-const CITY_KEY='sledopyt_bld_v7';
-const MAX_RINGS=1500,MAX_VERTS=15000,MIN_AREA=30,DP_EPS=1.6e-5,MAX_PTS=10;
+const CITY_KEY='sledopyt_bld_v8';
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* Встроенная стилизованная застройка района: работает без сети и мгновенно. */
+function stylizedCity(){
+  const rnd=mulberry(20261130);
+  const NS=[37.7895,37.7935,37.7975,37.8015,37.8055,37.8095,37.8135];
+  const EW=[55.7875,55.7905,55.7935,55.7965,55.7995,55.8025,55.8055,55.8085,55.8115,55.8145];
+  const HW=0.00085,HH=0.00070;
+  const r=[],h=[];
+  for(let i=0;i<NS.length-1;i++){
+    for(let j=0;j<EW.length-1;j++){
+      if(rnd()<0.13)continue;
+      const x0=NS[i]+HW,x1=NS[i+1]-HW,y0=EW[j]+HH,y1=EW[j+1]-HH;
+      if(x1-x0<0.0012||y1-y0<0.0012)continue;
+      const rows=3+Math.floor(rnd()*3);
+      const rh=(y1-y0)/rows;
+      for(let k=0;k<rows;k++){
+        const cy0=y0+k*rh+rh*0.14, cy1=y0+k*rh+rh*0.86;
+        const segs=2+Math.floor(rnd()*3);
+        const sw=(x1-x0)/segs;
+        for(let s=0;s<segs;s++){
+          let bx0=x0+s*sw+sw*0.07, bx1=x0+s*sw+sw*0.93;
+          bx0=clamp(bx0,BBOX.w,BBOX.e);bx1=clamp(bx1,BBOX.w,BBOX.e);
+          const ay0=clamp(cy0,BBOX.s,BBOX.n), ay1=clamp(cy1,BBOX.s,BBOX.n);
+          if(bx1-bx0<0.0005||ay1-ay0<0.0005)continue;
+          r.push([bx0,ay0,bx1,ay0,bx1,ay1,bx0,ay1,bx0,ay0]);
+          const st=[9,12,14,16,17][Math.floor(rnd()*5)];
+          h.push(Math.round(st*3.1+(rnd()<0.1?14:0)));
+          if(r.length>2400)return {r:r,h:h};
+        }
+      }
+    }
+  }
+  return {r:r,h:h};
+}
+const MAX_RINGS=2600,MAX_VERTS=26000,MIN_AREA=30,DP_EPS=1.6e-5,MAX_PTS=10;
 const OPQ='[out:json][timeout:25];way["building"]('+BBOX.s+','+BBOX.w+','+BBOX.n+','+BBOX.e+');out geom;';
 const MIRRORS=[
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
@@ -665,7 +699,6 @@ function mountBuildings(c){
     applyBldRanges();
   }catch(e){return false;}
   lastCity=c;bldCount=c.r.length;
-  $('bldStatus').textContent=bldCount+' домов · объём с зума '+BLD_MINZ;
   return true;
 }
 function applyBldRanges(){
@@ -675,36 +708,40 @@ function applyBldRanges(){
     else{map.setLayerZoomRange('bld-f',BLD_MINF,24);map.setLayerZoomRange('bld-e',BLD_MINF,24);}
   }catch(e){}
 }
-let retryScheduled=false;
-async function loadBuildings(force){
-  if(!map||!styleReady)return;
-  if(!force){
-    try{const raw=localStorage.getItem(CITY_KEY);
-      if(raw){const c=JSON.parse(raw);if(c&&c.r&&c.r.length&&mountBuildings(c))return;}}catch(e){}
-    if(lastCity&&mountBuildings(lastCity))return;
-  }
-  $('bldStatus').textContent='ищем источник кварталов…';
-  $('loadTxt').textContent='Строим 3D-кварталы…';$('loadChip').classList.add('show');
+function showStylized(){
+  if(mountBuildings(stylizedCity())){bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+bldCount+' домов';}
+}
+async function tryRealBuildings(silent){
+  if(!map||!styleReady)return false;
   const plans=[
     [{u:MIRRORS[0],p:1},{u:MIRRORS[1],p:1}],
     [{u:MIRRORS[2],p:1},{u:MIRRORS[3],p:1}],
-    [{u:MIRRORS[1],p:0},{u:MIRRORS[0],p:0}]
+    [{u:MIRRORS[1],p:0}]
   ];
   for(const plan of plans){
     try{
-      const c=await race(plan,20000);
+      const c=await race(plan,16000);
       if(mountBuildings(c)){
-        $('loadChip').classList.remove('show');
+        bldMode='real';
+        $('bldStatus').textContent='настоящие контуры · '+bldCount+' домов';
         setTimeout(()=>{try{const s=JSON.stringify(c);if(s.length<1800000)localStorage.setItem(CITY_KEY,s);}catch(e){}},900);
-        toast('ok','🏙','Кварталы построены',bldCount+' домов. Приблизься к району — и они поднимутся.');
-        return;
+        if(!silent)toast('ok','🏙','Настоящие контуры',bldCount+' домов из OpenStreetMap.');
+        return true;
       }
     }catch(e){}
   }
-  $('loadChip').classList.remove('show');
-  if(lastCity){mountBuildings(lastCity);return;}
-  $('bldStatus').textContent='дома не загрузились · нажми ↻ ниже';
-  if(!retryScheduled){retryScheduled=true;setTimeout(()=>{retryScheduled=false;if(!bldCount)loadBuildings(false);},12000);}
+  return false;
+}
+async function initBuildings(force){
+  if(!map||!styleReady)return;
+  if(!force){
+    try{const raw=localStorage.getItem(CITY_KEY);
+      if(raw){const c=JSON.parse(raw);
+        if(c&&c.r&&c.r.length&&mountBuildings(c)){bldMode='real';$('bldStatus').textContent='настоящие контуры · '+bldCount+' домов';return;}}}catch(e){}
+  }
+  showStylized();
+  const ok=await tryRealBuildings(true);
+  if(!ok&&bldMode==='stylized')$('bldStatus').textContent='встроенная застройка · '+bldCount+' домов';
 }
 
 /* ============ ОВЕРЛЕИ ============ */
@@ -1076,12 +1113,11 @@ $('sensRange').addEventListener('input',e=>{S.st.sens=+e.target.value;
   SEEDS.forEach(p=>{if(p._in&&dist(p)>radiusOf(p)*1.2)p._in=false;});
   save();sense();updateHUD();if(detailId)renderDetail(byId(detailId));});
 $('reloadMap').onclick=async()=>{
-  SND.click();$('loadChip').classList.add('show');$('loadTxt').textContent='Обновляем карту…';
+  SND.click();$('loadChip').classList.add('show');$('loadTxt').textContent='Ищем настоящие контуры…';
   try{localStorage.removeItem(CITY_KEY);}catch(e){}
-  lastCity=null;bldCount=0;
-  provider=await pickProvider();
-  map.setStyle(baseStyle(provider),{diff:false});
-  map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();tiltHeavy();loadBuildings(true);});
+  const ok=await tryRealBuildings(false);
+  $('loadChip').classList.remove('show');
+  if(!ok){showStylized();toast('err','🏙','Источник не ответил','Остаётся встроенная застройка района.');}
 };
 function randomTarget(){SND.click();const un=SEEDS.filter(p=>!found(p.id)),pool=un.length?un:SEEDS;
   const p=pool[Math.floor(Math.random()*pool.length)];openDetail(p.id);}
@@ -1157,11 +1193,11 @@ function boot(){
     playerMk=new maplibregl.Marker({element:pel,anchor:'center'}).setLngLat([player.lng,player.lat]).addTo(map);
     buildMarkers();styleReady=true;setupOverlays();sense();updateHUD();tiltHeavy();
     try{map.setPadding({top:0,left:0,right:0,bottom:Math.round(visibleSheet())});}catch(e){}
-    setTimeout(()=>loadBuildings(false),500);
+    initBuildings(false);
     const p=await pickProvider();
     if(p.id!==provider.id){provider=p;map.setStyle(baseStyle(p),{diff:false});
       map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();tiltHeavy();
-        if(lastCity)mountBuildings(lastCity);});}
+        if(lastCity)mountBuildings(lastCity);else showStylized();});}
   });
   setTimeout(()=>{if(map)map.resize();measure();apply(SH.pos,false);sense();updateHUD();tiltHeavy();},400);
   setInterval(()=>{sense();updateHUD();if(S.walk>0)save();},1200);
