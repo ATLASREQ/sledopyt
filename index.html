@@ -94,6 +94,7 @@ html[data-tilt="1"] #sky{opacity:1}
 #orbName{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:254px}
 #orbHint{font-family:var(--fd);font-size:9.5px;letter-spacing:.12em;color:var(--red)}
 
+.mk-wrap{cursor:pointer;will-change:transform}
 .pin{position:relative;display:grid;place-items:center;border-radius:50%;transform:scale(var(--mks));
   border:2.5px solid var(--bg0);box-shadow:0 4px 14px rgba(0,0,0,.6);transition:transform .2s,box-shadow .2s}
 .pin svg{width:56%;height:56%;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -557,36 +558,44 @@ function goTo(lat,lng,zoom){
 }
 
 /* ============ КВАРТАЛЫ: данные ============ */
-const CITY_KEY='sledopyt_bld_v10';
+const CITY_KEY='sledopyt_bld_v11';
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function stylizedCity(){
   const rnd=mulberry(20261130);
-  const NS=[37.7895,37.7935,37.7975,37.8015,37.8055,37.8095,37.8135];
-  const EW=[55.7875,55.7905,55.7935,55.7965,55.7995,55.8025,55.8055,55.8085,55.8115,55.8145];
-  const HW=0.00085,HH=0.00070;
+  const NS=[37.7925,37.7957,37.7989,37.8021,37.8053,37.8085,37.8117];
+  const EW=[55.7895,55.7926,55.7957,55.7988,55.8019,55.8050,55.8081,55.8112,55.8143];
   const r=[],h=[];
   for(let i=0;i<NS.length-1;i++){
     for(let j=0;j<EW.length-1;j++){
-      if(rnd()<0.13)continue;
-      const x0=NS[i]+HW,x1=NS[i+1]-HW,y0=EW[j]+HH,y1=EW[j+1]-HH;
-      if(x1-x0<0.0012||y1-y0<0.0012)continue;
-      const rows=3+Math.floor(rnd()*3);
+      if(rnd()<0.12)continue;
+      const x0=NS[i]+0.0006,x1=NS[i+1]-0.0006;
+      const y0=EW[j]+0.0005,y1=EW[j+1]-0.0005;
+      const rows=2+Math.floor(rnd()*2);
       const rh=(y1-y0)/rows;
       for(let k=0;k<rows;k++){
-        const cy0=y0+k*rh+rh*0.14, cy1=y0+k*rh+rh*0.86;
-        const segs=2+Math.floor(rnd()*3);
+        const cy0=y0+k*rh+rh*0.16, cy1=y0+(k+1)*rh-rh*0.16;
+        const segs=2+Math.floor(rnd()*2);
         const sw=(x1-x0)/segs;
         for(let s=0;s<segs;s++){
-          let bx0=x0+s*sw+sw*0.07, bx1=x0+s*sw+sw*0.93;
-          bx0=clamp(bx0,BBOX.w,BBOX.e);bx1=clamp(bx1,BBOX.w,BBOX.e);
-          const ay0=clamp(cy0,BBOX.s,BBOX.n), ay1=clamp(cy1,BBOX.s,BBOX.n);
-          if(bx1-bx0<0.0004||ay1-ay0<0.0004)continue;
+          const bx0=clamp(x0+s*sw+sw*0.08,BBOX.w,BBOX.e);
+          const bx1=clamp(x0+(s+1)*sw-sw*0.08,BBOX.w,BBOX.e);
+          const ay0=clamp(cy0,BBOX.s,BBOX.n);
+          const ay1=clamp(cy1,BBOX.s,BBOX.n);
+          if(bx1-bx0<0.0003||ay1-ay0<0.0002)continue;
           r.push([bx0,ay0,bx1,ay0,bx1,ay1,bx0,ay1,bx0,ay0]);
           const st=[9,12,14,16,17][Math.floor(rnd()*5)];
-          h.push(Math.round(st*3.1+(rnd()<0.1?14:0)));
-          if(r.length>2400)return {r:r,h:h};
+          h.push(Math.round(st*3.1+(rnd()<0.12?14:0)));
         }
       }
+    }
+  }
+  if(r.length<40){
+    for(let i=0;i<6;i++)for(let j=0;j<7;j++){
+      const bx0=BBOX.w+0.0008+i*0.0031, bx1=bx0+0.0019;
+      const ay0=BBOX.s+0.0008+j*0.0034, ay1=ay0+0.0018;
+      if(bx1>BBOX.e||ay1>BBOX.n)continue;
+      r.push([bx0,ay0,bx1,ay0,bx1,ay1,bx0,ay1,bx0,ay0]);
+      h.push(22+((i+j)%5)*9);
     }
   }
   return {r:r,h:h};
@@ -772,8 +781,9 @@ function initBuildings(force){
       if(raw){const c=JSON.parse(raw);
         if(c&&c.r&&c.r.length&&setCityData(c)){bldMode='real';$('bldStatus').textContent='настоящие контуры · '+cityCount+' домов';kickReal();return;}}
     }
-    if(setCityData(stylizedCity())){bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+cityCount+' домов';}
-    else{$('bldStatus').textContent='застройка не собралась';}
+    const sc=stylizedCity();
+    if(setCityData(sc)){bldMode='stylized';$('bldStatus').textContent='встроенная застройка · '+cityCount+' домов';}
+    else{$('bldStatus').textContent='застройка не собралась ('+sc.r.length+')';}
   }catch(e){$('bldStatus').textContent='ошибка: '+(e&&e.message?e.message:e);}
   kickReal();
 }
