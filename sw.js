@@ -1,5 +1,5 @@
-const CACHE = 'sledopyt-v13';
-const TILES = 'sledopyt-tiles-v13';
+const CACHE = 'sledopyt-v14';
+const TILES = 'sledopyt-tiles-v14';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'];
