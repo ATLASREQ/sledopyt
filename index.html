@@ -72,6 +72,41 @@ html[data-tilt="1"] #sky{opacity:1}
 #loadChip i{width:12px;height:12px;border-radius:50%;border:2px solid var(--cyan);border-top-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
+
+/* HUD в стиле тактического интерфейса Человека-Паука */
+#topHud{position:absolute;z-index:25;top:0;left:0;right:0;pointer-events:none;display:flex;flex-direction:column}
+.sp-topbar{display:flex;align-items:stretch;background:rgba(12,18,32,.92);border-bottom:2px solid var(--red);
+  box-shadow:0 6px 24px rgba(0,0,0,.55);padding-top:var(--sat);height:calc(40px + var(--sat))}
+.sp-brand{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--red);color:#fff;
+  font-family:var(--fd);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+  clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);pointer-events:auto}
+.sp-lvl{margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:10px;color:var(--dim)}
+.sp-lvl b{font-family:var(--fd);font-size:13px;color:#fff;letter-spacing:.04em}
+.sp-lvl span{color:var(--cyan);font-weight:700}
+
+#districtBanner{margin:8px 10px 0;align-self:flex-start;pointer-events:auto;
+  display:flex;align-items:center;gap:10px;padding:7px 12px 7px 10px;
+  background:rgba(8,22,40,.9);border-left:3px solid var(--cyan);border-top:1px solid rgba(63,193,255,.35);
+  border-right:1px solid rgba(63,193,255,.22);border-bottom:1px solid rgba(63,193,255,.22);
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
+  box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(63,193,255,.14)}
+.sp-dist-pin{width:8px;height:8px;background:var(--cyan);transform:rotate(45deg);box-shadow:0 0 10px var(--cyan);flex:none}
+.sp-dist-txt{display:flex;flex-direction:column;line-height:1.15}
+.sp-dist-tag{font-family:var(--fd);font-size:8px;letter-spacing:.14em;color:var(--cyan);text-transform:uppercase}
+#districtName{font-family:var(--fd);font-size:12.5px;letter-spacing:.04em;color:#fff;margin-top:2px}
+.sp-dist-prog{margin-left:4px;padding:3px 7px;background:rgba(63,193,255,.14);border:1px solid rgba(63,193,255,.45);
+  font-family:var(--fd);font-size:10px;color:var(--cyan)}
+
+/* Рубленые углы и строгие панели без излишнего скругления */
+.fab{border-radius:3px!important;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)!important}
+#sheet{border-radius:4px 4px 0 0!important;border-top:2px solid var(--cyan)!important;background:rgba(8,15,28,.96)!important}
+.tab{border-radius:2px!important;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 100%,0 100%)!important}
+.tab.on{background:linear-gradient(120deg,var(--red),var(--red-deep))!important}
+.card,.stat,.item,.btn,.toast,.dmeter,.dhint,.dfound,.note{border-radius:2px!important}
+.btn-red{background:linear-gradient(120deg,var(--red),var(--red-deep))!important;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))!important}
+.btn-blue{background:linear-gradient(120deg,#0f4c8a,#1b75b8)!important;border:1px solid rgba(63,193,255,.5)!important}
+#loadChip{top:calc(var(--sat) + 86px)!important;border-radius:2px!important;border-left:3px solid var(--cyan)!important}
+
 /* центральный знак чутья */
 #orb{position:absolute;z-index:24;left:50%;bottom:calc(var(--peek) + 74px);
   display:flex;flex-direction:column;align-items:center;gap:9px;opacity:0;pointer-events:none;
@@ -310,6 +345,21 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <div id="vignette"></div>
   <div id="grain"></div>
   <div id="burstLayer"></div>
+    <div id="topHud">
+    <div class="sp-topbar">
+      <div class="sp-brand"><span>🕸 СЛЕДОПЫТ</span></div>
+      <div class="sp-lvl"><span>УР. <strong id="hudLvlNum">1</strong></span><b id="hudXpTxt">0 XP</b></div>
+    </div>
+    <div id="districtBanner" title="Текущий район">
+      <span class="sp-dist-pin"></span>
+      <span class="sp-dist-txt">
+        <span class="sp-dist-tag">РАЙОН ПАТРУЛЯ</span>
+        <span id="districtName">Измайлово</span>
+      </span>
+      <span class="sp-dist-prog" id="districtProg">0%</span>
+    </div>
+  </div>
+
   <div id="loadChip"><i></i><span id="loadTxt">Загружаем карту…</span></div>
 
   <div id="orb">
@@ -404,7 +454,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 (function(){
 function $(id){return document.getElementById(id);}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
 const fmtD=m=>m<1000?Math.round(m)+' м':(m/1000).toFixed(m<10000?2:1)+' км';
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});
@@ -560,7 +610,7 @@ const SRC=[
   {k:'op',u:'https://overpass.private.coffee/api/interpreter?data='},
   {k:'osm',u:'https://api.openstreetmap.org/api/0.6/map.json?bbox='}
 ];
-const bldStore=new Map(); // wayId -> Feature
+const bldStore=new Map();
 const loadedCells=new Set();
 let bldFetchT=null,bldBusy=false,bldAnnounced=false;
 
@@ -705,6 +755,70 @@ function scheduleViewportBuildings(){
 }
 async function loadBuildings(force){return loadBuildingsForViewport(force);}
 
+
+/* ============ РАЙОНЫ МОСКВЫ (КОНТУР И НАЗВАНИЕ) ============ */
+const DISTRICTS=[
+  {name:'Измайлово',poly:[[37.786,55.791],[37.816,55.791],[37.818,55.814],[37.787,55.814],[37.786,55.791]]},
+  {name:'Восточное Измайлово',poly:[[37.816,55.791],[37.844,55.791],[37.846,55.816],[37.818,55.814],[37.816,55.791]]},
+  {name:'Северное Измайлово',poly:[[37.787,55.814],[37.846,55.816],[37.846,55.829],[37.788,55.828],[37.787,55.814]]},
+  {name:'Измайловский парк',poly:[[37.752,55.768],[37.786,55.768],[37.786,55.791],[37.752,55.791],[37.752,55.768]]},
+  {name:'Соколиная Гора',poly:[[37.716,55.756],[37.754,55.756],[37.754,55.786],[37.716,55.786],[37.716,55.756]]},
+  {name:'Преображенское',poly:[[37.716,55.786],[37.754,55.786],[37.754,55.814],[37.716,55.814],[37.716,55.786]]},
+  {name:'Богородское',poly:[[37.716,55.814],[37.756,55.814],[37.756,55.842],[37.716,55.842],[37.716,55.814]]},
+  {name:'Гольяново',poly:[[37.788,55.828],[37.855,55.829],[37.855,55.854],[37.788,55.852],[37.788,55.828]]},
+  {name:'Метрогородок',poly:[[37.756,55.814],[37.788,55.814],[37.788,55.852],[37.756,55.842],[37.756,55.814]]},
+  {name:'Перово',poly:[[37.754,55.738],[37.795,55.738],[37.795,55.768],[37.754,55.768],[37.754,55.738]]},
+  {name:'Новогиреево',poly:[[37.795,55.738],[37.842,55.738],[37.842,55.768],[37.795,55.768],[37.795,55.738]]},
+  {name:'Сокольники',poly:[[37.662,55.786],[37.716,55.786],[37.716,55.814],[37.662,55.814],[37.662,55.786]]},
+  {name:'Басманный',poly:[[37.652,55.752],[37.716,55.752],[37.716,55.786],[37.652,55.786],[37.652,55.752]]},
+  {name:'Таганский',poly:[[37.648,55.724],[37.716,55.724],[37.716,55.752],[37.648,55.752],[37.648,55.724]]},
+  {name:'Тверской',poly:[[37.585,55.758],[37.625,55.758],[37.625,55.792],[37.585,55.792],[37.585,55.758]]},
+  {name:'Пресненский',poly:[[37.528,55.745],[37.585,55.745],[37.585,55.778],[37.528,55.778],[37.528,55.745]]},
+  {name:'Хамовники',poly:[[37.552,55.714],[37.602,55.714],[37.602,55.745],[37.552,55.745],[37.552,55.714]]},
+  {name:'Замоскворечье',poly:[[37.612,55.724],[37.648,55.724],[37.648,55.752],[37.612,55.752],[37.612,55.724]]}
+];
+function pointInPoly(lng,lat,ring){
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
+    const intersect=((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/((yj-yi)||1e-12)+xi);
+    if(intersect)inside=!inside;
+  }
+  return inside;
+}
+function detectDistrict(lat,lng){
+  for(const d of DISTRICTS){
+    if(pointInPoly(lng,lat,d.poly))return d.name;
+  }
+  return 'Москва';
+}
+let currentDistrictName='Измайлово';
+function updateDistrictLayer(){
+  const probeLat=(gpsOn&&!testMode)?player.lat:(map?map.getCenter().lat:player.lat);
+  const probeLng=(gpsOn&&!testMode)?player.lng:(map?map.getCenter().lng:player.lng);
+  const dName=detectDistrict(probeLat,probeLng);
+  currentDistrictName=dName;
+  const dn=$('districtName');if(dn)dn.textContent=dName;
+  const dp=$('districtProg');
+  if(dp){
+    const f=Object.keys(S.found).filter(byId).length;
+    dp.textContent=Math.round((f/Math.max(1,SEEDS.length))*100)+'%';
+  }
+  const hl=$('hudLvlNum');if(hl)hl.textContent=String(lvl()+1);
+  const hx=$('hudXpTxt');if(hx)hx.textContent=S.xp+' XP';
+  if(!map||!styleReady)return;
+  const active=DISTRICTS.find(d=>d.name===dName)||DISTRICTS[0];
+  const fc={type:'FeatureCollection',features:[{type:'Feature',properties:{name:active.name},geometry:{type:'Polygon',coordinates:[active.poly]}}]};
+  if(map.getSource('district-focus')){
+    map.getSource('district-focus').setData(fc);
+  }else{
+    map.addSource('district-focus',{type:'geojson',data:fc});
+    map.addLayer({id:'district-focus-fill',type:'fill',source:'district-focus',paint:{'fill-color':'#3fc1ff','fill-opacity':.09}});
+    map.addLayer({id:'district-focus-glow',type:'line',source:'district-focus',paint:{'line-color':'#3fc1ff','line-width':7,'line-opacity':.22}});
+    map.addLayer({id:'district-focus-line',type:'line',source:'district-focus',paint:{'line-color':'#6fe0ff','line-width':2.2,'line-opacity':.92}});
+  }
+}
+
 /* ============ ОВЕРЛЕИ ============ */
 function circleGeo(lng,lat,r,steps){
   steps=steps||60;const dx=r/(111320*Math.cos(lat*Math.PI/180)),dy=r/110540,c=[];
@@ -713,6 +827,7 @@ function circleGeo(lng,lat,r,steps){
 }
 const EMPTY={type:'FeatureCollection',features:[]};
 function setupOverlays(){
+  updateDistrictLayer();
   if(!map.getSource('acc'))map.addSource('acc',{type:'geojson',data:EMPTY});
   if(!map.getSource('zone'))map.addSource('zone',{type:'geojson',data:EMPTY});
   if(!map.getLayer('acc-fill'))map.addLayer({id:'acc-fill',type:'fill',source:'acc',paint:{'fill-color':'#2f7bff','fill-opacity':.07}});
@@ -898,6 +1013,7 @@ function renderJournal(){
     :'<div class="empty"><b>📓</b>Журнал пуст.<br>Найди метку на карте, подойди<br>и зафиксируй находку.</div>';
 }
 function updateHUD(){
+  updateDistrictLayer();
   const f=Object.keys(S.found).filter(byId).length;
   $('ringTxt').textContent=f+'/'+SEEDS.length;
   $('ringFg').style.strokeDashoffset=113*(1-f/SEEDS.length);
@@ -1011,6 +1127,7 @@ $('detailBack').onclick=()=>{SND.click();closeOverlays();};
   h.addEventListener('pointermove',e=>{if(od&&e.clientY-od.y>70){od=null;SND.click();closeOverlays();}});
   h.addEventListener('pointerup',()=>{od=null;});})();
 body.addEventListener('click',e=>{const it=e.target.closest('.item');if(it)openDetail(it.dataset.id);});
+
 
 /* ============ НАПРАВЛЕНИЕ ВЗГЛЯДА ============ */
 let playerHeading=null,lastHeadingDeg=null;
@@ -1196,7 +1313,7 @@ function boot(){
     if(testMode){setPlayer(e.lngLat.lat,e.lngLat.lng,0);SND.click();return;}
     if(SH.pos!=='peek')apply('peek',true);
   });
-  map.on('zoom',syncTilt);map.on('pitch',syncTilt);map.on('rotate',syncTilt);map.on('moveend',scheduleViewportBuildings);
+  map.on('zoom',syncTilt);map.on('pitch',syncTilt);map.on('rotate',syncTilt);map.on('moveend',()=>{scheduleViewportBuildings();updateDistrictLayer();});
   map.on('idle',()=>{$('loadChip').classList.remove('show');});
   map.on('load',async()=>{
     const pel=document.createElement('div');pel.className='player-wrap';
@@ -1215,10 +1332,7 @@ function boot(){
   window.addEventListener('resize',()=>{sizeFx();if(map)map.resize();measure();apply(SH.pos,false);});
   initHeadingSensor();
   setTimeout(()=>{if(!gpsOn&&!testMode)gpsStart();},350);
-  if(!S.seen){S.seen=true;save();
-    setTimeout(()=>toast('sense','🕷','Измайлово на связи','Включи GPS справа внизу — чутьё поведёт к находкам.'),1400);
-    setTimeout(()=>toast('gold','🕸','Знак чутья в центре','Подходишь к объекту — он загорается. Тапни по нему, чтобы прочесть досье.'),5600);
-  }
+  if(!S.seen){S.seen=true;save();}
 }
 boot();
 })();
