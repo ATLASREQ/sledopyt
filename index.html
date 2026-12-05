@@ -124,6 +124,10 @@ html[data-far="1"] .pin.inzone .plabel,html[data-far="1"] .pin.sel .plabel{displ
 .player .core{width:24px;height:24px;border-radius:50%;background:var(--red);border:2.5px solid #fff;
   box-shadow:0 0 18px rgba(255,46,77,1);display:grid;place-items:center;z-index:2}
 .player .core svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round}
+.player .fov{position:absolute;left:50%;top:50%;width:92px;height:92px;margin-left:-46px;margin-top:-46px;
+  pointer-events:none;z-index:1;transform:rotate(0deg);transition:transform .09s linear;opacity:.85}
+.player.sensing .fov{opacity:1}
+.player .fov svg{width:100%;height:100%;display:block;overflow:visible}
 .player .wave{position:absolute;inset:0;border-radius:50%;border:2px solid var(--blue);opacity:.7;animation:pwave 2.6s ease-out infinite}
 @keyframes pwave{0%{transform:scale(.45);opacity:.8}100%{transform:scale(1.25);opacity:0}}
 .player .arcs{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:40px;height:22px;opacity:0;transition:.25s}
@@ -631,7 +635,6 @@ function ensureBuildingLayers(){
     map.addSource('bld',{type:'geojson',data:fc});
   }
   const before=map.getLayer('zone-fill')?'zone-fill':undefined;
-  // Плавное исчезновение при отдалении (smooth fade с 15.6 до 13.8), 2D-дома приглушены в ~4 раза
   const fade2d=['interpolate',['linear'],['zoom'],13.4,0,14.5,.21,15.5,.25];
   const fade3d=['interpolate',['linear'],['zoom'],14.2,0,15.4,.94];
   const height3d=['interpolate',['linear'],['zoom'],14.2,0,15.2,['get','h']];
@@ -815,8 +818,8 @@ function radar(){
   setSignal(ratio<=1?5:ratio<1.5?4:ratio<2?3:ratio<3?2:ratio<5?1:0);
   $('vignette').classList.toggle('warm',ratio>1&&ratio<2.5);
   const now=performance.now();
-  if(ratio<=1){if(now-lastZonePing>2400){lastZonePing=now;SND.ping();vib([0,55,45,55]);}}
-  else if(ratio<3){const iv=clamp(ratio*430,320,1500);if(now-lastTick>iv){lastTick=now;SND.tick();}}
+  if(ratio<=1){if(now-lastZonePing>1900){lastZonePing=now;vib([0,95,55,95]);}}
+  else if(ratio<3){const iv=clamp(ratio*420,380,1450);if(now-lastTick>iv){lastTick=now;vib(ratio<1.8?65:40);}}
 }
 function showBurst(){
   if(!map)return;const pt=map.project([player.lng,player.lat]);
@@ -1009,6 +1012,51 @@ $('detailBack').onclick=()=>{SND.click();closeOverlays();};
   h.addEventListener('pointerup',()=>{od=null;});})();
 body.addEventListener('click',e=>{const it=e.target.closest('.item');if(it)openDetail(it.dataset.id);});
 
+/* ============ НАПРАВЛЕНИЕ ВЗГЛЯДА ============ */
+let playerHeading=null,lastHeadingDeg=null;
+function setPlayerHeading(deg){
+  if(typeof deg!=='number'||!isFinite(deg))return;
+  const norm=((deg%360)+360)%360;
+  playerHeading=norm;
+  if(lastHeadingDeg!==null){
+    let diff=norm-lastHeadingDeg;
+    while(diff>180)diff-=360;
+    while(diff<-180)diff+=360;
+    if(Math.abs(diff)<1.5)return;
+  }
+  lastHeadingDeg=norm;
+  const fov=document.querySelector('.player .fov');
+  if(fov)fov.style.transform='rotate('+norm.toFixed(1)+'deg)';
+}
+function initHeadingSensor(){
+  const onOrient=e=>{
+    if(typeof e.webkitCompassHeading==='number'&&isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0){
+      setPlayerHeading(e.webkitCompassHeading);
+      return;
+    }
+    if(e.absolute&&typeof e.alpha==='number'&&isFinite(e.alpha)){
+      setPlayerHeading(360-e.alpha);
+      return;
+    }
+    if(typeof e.alpha==='number'&&isFinite(e.alpha)){
+      setPlayerHeading(360-e.alpha);
+    }
+  };
+  const attach=()=>{
+    window.addEventListener('deviceorientationabsolute',onOrient,true);
+    window.addEventListener('deviceorientation',onOrient,true);
+  };
+  if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+    attach();
+    document.addEventListener('pointerdown',function reqOnce(){
+      document.removeEventListener('pointerdown',reqOnce);
+      DeviceOrientationEvent.requestPermission().then(st=>{if(st==='granted')attach();}).catch(()=>{});
+    });
+  }else{
+    attach();
+  }
+}
+
 /* ============ GPS ============ */
 function gpsStart(){
   if(!navigator.geolocation){toast('err','📡','GPS недоступен','Браузер не даёт геолокацию.');SND.err();return;}
@@ -1020,6 +1068,9 @@ function gpsStart(){
     $('gpsStatus').textContent='точность ±'+Math.round(pos.coords.accuracy)+' м';
     if(testMode)return;
     setPlayer(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy);
+    if(playerHeading===null&&typeof pos.coords.heading==='number'&&isFinite(pos.coords.heading)&&pos.coords.heading>=0&&pos.coords.speed>0.3){
+      setPlayerHeading(pos.coords.heading);
+    }
     if(firstFix){firstFix=false;focusPlayer();}
   },err=>{
     $('fabLocate').classList.remove('spin');
@@ -1149,7 +1200,7 @@ function boot(){
   map.on('idle',()=>{$('loadChip').classList.remove('show');});
   map.on('load',async()=>{
     const pel=document.createElement('div');pel.className='player-wrap';
-    pel.innerHTML='<div class="player"><div class="wave"></div><svg class="arcs" viewBox="0 0 40 22"><path d="M12 18 A10 10 0 0 1 28 18"/><path d="M8 14 A15 15 0 0 1 32 14"/><path d="M4 10 A20 20 0 0 1 36 10"/></svg><div class="core"><svg viewBox="0 0 24 24"><path d="'+SPIDER+'"/><ellipse cx="12" cy="9" rx="2" ry="2.4" fill="#fff" stroke="none"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2" fill="#fff" stroke="none"/></svg></div></div>';
+    pel.innerHTML='<div class="player"><div class="fov"><svg viewBox="0 0 92 92"><defs><linearGradient id="fovGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#ff2e4d" stop-opacity=".46"/><stop offset="65%" stop-color="#3fc1ff" stop-opacity=".18"/><stop offset="100%" stop-color="#3fc1ff" stop-opacity="0"/></linearGradient></defs><path d="M46 46 L23 9 A44 44 0 0 1 69 9 Z" fill="url(#fovGrad)"/><line x1="46" y1="46" x2="46" y2="6" stroke="#eaf0ff" stroke-width="1.6" stroke-dasharray="3 3" stroke-opacity=".75" stroke-linecap="round"/></svg></div><div class="wave"></div><svg class="arcs" viewBox="0 0 40 22"><path d="M12 18 A10 10 0 0 1 28 18"/><path d="M8 14 A15 15 0 0 1 32 14"/><path d="M4 10 A20 20 0 0 1 36 10"/></svg><div class="core"><svg viewBox="0 0 24 24"><path d="'+SPIDER+'"/><ellipse cx="12" cy="9" rx="2" ry="2.4" fill="#fff" stroke="none"/><ellipse cx="12" cy="15" rx="2.6" ry="3.2" fill="#fff" stroke="none"/></svg></div></div>';
     playerMk=new maplibregl.Marker({element:pel,anchor:'center'}).setLngLat([player.lng,player.lat]).addTo(map);
     buildMarkers();styleReady=true;setupOverlays();sense();updateHUD();syncTilt();
     try{map.setPadding({top:0,left:0,right:0,bottom:Math.round(visibleSheet())});}catch(e){}
@@ -1162,6 +1213,8 @@ function boot(){
   setInterval(()=>{sense();updateHUD();if(S.walk>0)save();},1200);
   setInterval(radar,220);
   window.addEventListener('resize',()=>{sizeFx();if(map)map.resize();measure();apply(SH.pos,false);});
+  initHeadingSensor();
+  setTimeout(()=>{if(!gpsOn&&!testMode)gpsStart();},350);
   if(!S.seen){S.seen=true;save();
     setTimeout(()=>toast('sense','🕷','Измайлово на связи','Включи GPS справа внизу — чутьё поведёт к находкам.'),1400);
     setTimeout(()=>toast('gold','🕸','Знак чутья в центре','Подходишь к объекту — он загорается. Тапни по нему, чтобы прочесть досье.'),5600);
