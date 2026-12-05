@@ -14,6 +14,11 @@
    "file": "poi/severnoe_izmailovo.json",
    "name": "Северное Измайлово",
    "bbox": [37.78, 55.79, 37.84, 55.82]
+  },
+  {
+   "file": "poi/vostochnoe-izmailovo.json", 
+   "name": "Восточное Измайлово",
+   "bbox": [37.795, 55.788, 37.835, 55.802]
   }
  ]
 }
