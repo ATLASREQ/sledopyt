@@ -72,8 +72,6 @@ html[data-tilt="1"] #sky{opacity:1}
 #loadChip i{width:12px;height:12px;border-radius:50%;border:2px solid var(--cyan);border-top-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-
-/* HUD в стиле тактического интерфейса Человека-Паука */
 #topHud{position:absolute;z-index:25;top:0;left:0;right:0;pointer-events:none;display:flex;flex-direction:column}
 .sp-topbar{display:flex;align-items:stretch;background:rgba(12,18,32,.92);border-bottom:2px solid var(--red);
   box-shadow:0 6px 24px rgba(0,0,0,.55);padding-top:var(--sat);height:calc(40px + var(--sat))}
@@ -90,6 +88,12 @@ html[data-tilt="1"] #sky{opacity:1}
   border-right:1px solid rgba(63,193,255,.22);border-bottom:1px solid rgba(63,193,255,.22);
   clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
   box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(63,193,255,.14)}
+#districtBanner.flash{animation:distFlash 1s ease}
+@keyframes distFlash{
+  0%{box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 40px rgba(63,193,255,.9);border-left-color:#fff}
+  60%{box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 26px rgba(63,193,255,.5)}
+  100%{box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 18px rgba(63,193,255,.14);border-left-color:var(--cyan)}
+}
 .sp-dist-pin{width:8px;height:8px;background:var(--cyan);transform:rotate(45deg);box-shadow:0 0 10px var(--cyan);flex:none}
 .sp-dist-txt{display:flex;flex-direction:column;line-height:1.15}
 .sp-dist-tag{font-family:var(--fd);font-size:8px;letter-spacing:.14em;color:var(--cyan);text-transform:uppercase}
@@ -97,7 +101,6 @@ html[data-tilt="1"] #sky{opacity:1}
 .sp-dist-prog{margin-left:4px;padding:3px 7px;background:rgba(63,193,255,.14);border:1px solid rgba(63,193,255,.45);
   font-family:var(--fd);font-size:10px;color:var(--cyan)}
 
-/* Рубленые углы и строгие панели без излишнего скругления */
 .fab{border-radius:3px!important;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)!important}
 #sheet{border-radius:4px 4px 0 0!important;border-top:2px solid var(--cyan)!important;background:rgba(8,15,28,.96)!important}
 .tab{border-radius:2px!important;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 100%,0 100%)!important}
@@ -107,7 +110,6 @@ html[data-tilt="1"] #sky{opacity:1}
 .btn-blue{background:linear-gradient(120deg,#0f4c8a,#1b75b8)!important;border:1px solid rgba(63,193,255,.5)!important}
 #loadChip{top:calc(var(--sat) + 86px)!important;border-radius:2px!important;border-left:3px solid var(--cyan)!important}
 
-/* центральный знак чутья */
 #orb{position:absolute;z-index:24;left:50%;bottom:calc(var(--peek) + 74px);
   display:flex;flex-direction:column;align-items:center;gap:9px;opacity:0;pointer-events:none;
   transform:translateX(-50%) scale(.55);transition:opacity .3s,transform .38s cubic-bezier(.2,1.4,.4,1),bottom .3s}
@@ -565,10 +567,16 @@ function probe(url,ms){return new Promise(res=>{const img=new Image();let done=f
   img.src=url;});}
 async function pickProvider(){for(const p of PROVIDERS){if(await probe(p.probe,4500))return p;}return PROVIDERS[0];}
 function baseStyle(p){const P=pal();
-  return {version:8,sources:{base:{type:'raster',tileSize:256,tiles:p.tiles,maxzoom:p.max}},
+  return {version:8,glyphs:'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
+    sources:{base:{type:'raster',tileSize:256,tiles:p.tiles,maxzoom:p.max}},
     layers:[{id:'bg',type:'background',paint:{'background-color':P.bg}},
       {id:'base',type:'raster',source:'base',paint:{'raster-opacity':P.op,'raster-saturation':-1,'raster-contrast':.12,'raster-brightness-max':P.bri}}],
     light:{anchor:'viewport',position:[1.45,205,38],color:'#cfe4ff',intensity:.45}};}
+function labelOpacityExpr(){
+  return S.st.night
+    ?['interpolate',['linear'],['zoom'],10,.5,13,.62,15,.5,16.5,.16]
+    :['interpolate',['linear'],['zoom'],10,.62,13,.74,15,.62,16.5,.2];
+}
 function applyBasePaint(){
   if(!map||!styleReady)return;const P=pal();
   try{
@@ -577,6 +585,16 @@ function applyBasePaint(){
     map.setPaintProperty('base','raster-brightness-max',P.bri);
     if(map.getLayer('bld-x'))map.setPaintProperty('bld-x','fill-extrusion-color',P.bld);
     if(map.getLayer('bld-f')){map.setPaintProperty('bld-f','fill-color',P.bld);map.setPaintProperty('bld-f','fill-outline-color','transparent');}
+    if(map.getLayer('districts-real-line')){map.setPaintProperty('districts-real-line','line-color',S.st.night?'#3fc1ff':'#1f5fe0');map.setPaintProperty('districts-real-line','line-opacity',S.st.night?.3:.45);}
+    if(map.getLayer('district-labels-base')){
+      map.setPaintProperty('district-labels-base','text-color',S.st.night?'#8ea6dd':'#5a6187');
+      map.setPaintProperty('district-labels-base','text-halo-color',S.st.night?'#071426':'#f4efe2');
+      map.setPaintProperty('district-labels-base','text-opacity',labelOpacityExpr());
+    }
+    if(map.getLayer('district-label-active')){
+      map.setPaintProperty('district-label-active','text-color',S.st.night?'#3fc1ff':'#1f5fe0');
+      map.setPaintProperty('district-label-active','text-halo-color',S.st.night?'#071426':'#f4efe2');
+    }
   }catch(e){}
 }
 function pitchCap(){const z=map?map.getZoom():15;
@@ -608,7 +626,7 @@ const SRC=[
   {k:'op',u:'https://overpass.private.coffee/api/interpreter?data='},
   {k:'osm',u:'https://api.openstreetmap.org/api/0.6/map.json?bbox='}
 ];
-const bldStore=new Map(); // wayId -> Feature
+const bldStore=new Map();
 const loadedCells=new Set();
 let bldFetchT=null,bldBusy=false,bldAnnounced=false;
 
@@ -683,11 +701,9 @@ function ensureBuildingLayers(){
     map.addSource('bld',{type:'geojson',data:fc});
   }
   const before=map.getLayer('zone-fill')?'zone-fill':undefined;
-  // Плавное исчезновение при отдалении (smooth fade с 15.6 до 13.8), 2D-дома приглушены в ~4 раза
   const fade2d=['interpolate',['linear'],['zoom'],13.4,0,14.5,.21,15.5,.25];
   const fade3d=['interpolate',['linear'],['zoom'],14.2,0,15.4,.94];
   const height3d=['interpolate',['linear'],['zoom'],14.2,0,15.2,['get','h']];
-
   if(!map.getLayer('bld-f')){
     map.addLayer({id:'bld-f',type:'fill',source:'bld',minzoom:13.3,
       layout:{visibility:S.st.d3?'none':'visible'},
@@ -702,9 +718,7 @@ function ensureBuildingLayers(){
   bldCount=bldStore.size;
   if(bldCount)$('bldStatus').textContent=bldCount+' домов · вся Москва';
 }
-function cellKeyFor(lat,lng){
-  return Math.floor(lat*45)+':'+Math.floor(lng*28);
-}
+function cellKeyFor(lat,lng){return Math.floor(lat*45)+':'+Math.floor(lng*28);}
 function boxForCell(lat,lng){
   const la=Math.floor(lat*45)/45,lo=Math.floor(lng*28)/28;
   return {s:+(la-0.002).toFixed(4),w:+(lo-0.003).toFixed(4),n:+(la+1/45+0.002).toFixed(4),e:+(lo+1/28+0.003).toFixed(4)};
@@ -748,114 +762,156 @@ async function loadBuildingsForViewport(force){
   $('loadChip').classList.remove('show');
   if(!ok&&!bldCount)$('bldStatus').textContent='дома не загрузились · нажми ↻ ниже';
 }
-function scheduleViewportBuildings(){
-  clearTimeout(bldFetchT);
-  bldFetchT=setTimeout(()=>loadBuildingsForViewport(false),450);
-}
+function scheduleViewportBuildings(){clearTimeout(bldFetchT);bldFetchT=setTimeout(()=>loadBuildingsForViewport(false),450);}
 async function loadBuildings(force){return loadBuildingsForViewport(force);}
 
+/* ============ РЕАЛЬНЫЕ ГРАНИЦЫ РАЙОНОВ (GeoJSON из файла) ============ */
+const DISTRICT_POLYS=[
+'mqksIeuacFf|CyhIcQe[dKi]zArBvOsMhQif@dGa@bFtI~Uaf@th@iT_@bxEyPrhCrFzv@q@dXu~Ajo@ud@hGczBcB',
+'mdlsIc{acFrKwBeC{p@eCuD`@yUxF{Sq@_gA{BiUwWei@vHs~CgR}zApAiJxO}[dl@}n@vIiGxPq@bUvOjX~f@pYjdB|FjM_DfWRxK`_@tv@g|CxhI_RQ?kD',
+'unisI{|rdFaN|FcUp@gIkHsg@nAo@zKif@pIkInMcCoA|@dEyBxJmDsCKiI~BeBqSqGuj@pAtFqqB_`@gA~Xwp@nB|OhMmJtKdAxr@mRXdUxn@bXuBh\\fe@zEjTnPn@uFkBkC~OlCdDtHuBjInClDrCt]_AeB',
+'kiqsI_txdF_{Ci|BhW{X~G}NtL{p@s@kLtIrM~\\aq@{E}KxCbB\\cNzE{QzVeI|TrOnNnBfk@ui@tZxf@~f@k@LfdAsm@pdFmTzGmh@wB',
+'_yosIc{{cF|wAcWrbB{zAhR`q@ed@loAuQhw@eDl]~Ark@bCbIzNtKjkAj@`NlEhOvMfSv`@rPnr@xBhh@qKlq@yVfk@aHlEuGqB}FkM_TsuAaKm[iZgc@mRuFmNdCqs@nu@oQ|a@UpM`RtqAwHr~CaCfNuEzKyS|DkaAal@mC{MvB_`@vYa`@tE}e@aC{Y{Jmc@yV{c@cKmBJet@jOJzFuaArE{TfE{p@}A{KbGmdAaGa}@aPkU',
+'ggosIe_{cFlFty@eGfbAxAbEWhNkDhh@sEzT{FtaAkOKKdt@yq@qHq`@hHaLgAqWaNpMmWxBc\\kBa`AyTyhAm@wk@dSoEdqBa~AdPmCwBvAnLlNfCnK',
+'{bwsIgrfcF|BeVbQaw@dg@{l@dPfAjGsC`Um^vOk_AcAip@vA{RtLm_@pWoF|}@~K|Zhl@xJzu@uE|e@wY``@wB~_@lCzMjaA`l@xS}DvIc[vWdi@zBhUp@~fAyFzSa@xUdCtDdCzp@sKvB?jDgnAoDeTiJyjAggAiXiQ{sCcp@',
+'i_|rIsjseFnIi@jHqTuJsm@jEgj@tm@pQz@fYiQlc@jJrUeL`W_WloBmF|P|@rHyB~GiMbAbDxImBlTsDu@udB`bAZeOkLj@ej@ofDnn@ef@tJuuAjgBl^jAxK',
+'oh_sIupldFeWhh@SqTqKePiDnAgQq\\gEtJkJ}JjB\\bDoHgJkPv@}FaHsLbJow@}JuCtAyYvDmFr@~JxRFOh`@jb@hLtHq@nKwEUaCvS_S{Ii{@|Ckn@~`@tAlq@qCpOvdBm@|ZmFjZuFrNuThYmdAp{@}CyG',
+'_ratIq{scFjDGfNqXhSeOpy@o|@rCfO~RiT~[}a@uDcVhh@{n@rH|YzBfa@^daAfRxiAoQxHaEvHeh@tNoYbPor@dL[vN}Xdv@gLjWsPbK}Lom@sD}^oBkwA~@bE',
+'o_btIyfvcFljB{vFrS|XnKz[`\\ac@r_@zxAih@zn@tDbVaTxX}Zl]sCgOqy@n|@iSdOgNpXkDF_AcEoJcdA',
+'omctIgpzcF`Sqa@jQyW_Sib@bxAszAfT}^zp@wiBjf@ihA~o@sh@Spf@xFv`@g_@zq@kdEzfM}T}sAuUev@',
+'g{zsI{~edFsEsW}@o[xFa~@rYiHlUyQrK}AjJtBvRtTdJfE`z@cA|b@wVd]iHpR{`@tVtbDq@pT}E~Wib@l_A}Z`M}c@jh@}RwD_d@pEgLsJsRe`@er@}eC_Un`@',
+'aptsIq__dF}IqLmEjVuOwHke@v^kAwAuYzj@qEeEeXpW{Cw|@yS}WLcLeBoHrCsC}c@wjDeH}[~To`@dr@|eCxOt\\`ObN~c@qErUhD~[kc@`_@uSyOlc@aCxOp@xpAgCH',
+'ojftIelbdFxOgH~M{PrYqbAr]jAlEpAVnDpZaBLno@zZ_CzZgOxLjmA~CgA~ClSxEgEtBpLwLxScxArzA~Rhb@me@jz@ekAimDiIsa@oE_j@',
+'}|`tI{zncFrPcKfLkW|Xev@ZwNnr@eLnv@y\\rYhuFoIps@Kn{@eG~z@_x@e^iVqT{Va_@iPk_@cQsn@s_@cgB',
+'wltsIwvxcFpBw`CsAkfAxw@`t@rM}y@bw@|NbAgEvDvBbNlyAiZrIeiBjyA_QbA',
+'_yrsIozddFfI_[dBk\\gTeiChPqIf`AyKfIkLrFzNdCn{AqMzc@unAt{AqAsD',
+'i~`tIslpdFwC_s@~G`@~B|EvCoBv@lBj@oE~JnAtM}TfWqx@dJaGlJUQgH~DcGbBzAjB_KjDnDvEoGfHxJxN~@k@nGvBvCAdVcM|h@h]t@np@po@aHhyEmBrUob@`Fwp@gKkq@dS`CaD_B_qA_]cEw\\kjC',
+'}q`tIyphdFxeB}f@`g@hK|@bd@w]{E_BfDnArRwLjCHcHyGfCiBuOwaAxs@a]rB~HlcAs`@rQ{Z~BMoo@qZ`BWoDmEqAs]kAb[ojAdN{OxqAqH',
+'aoysIm{~cF`B~FxPlPzCv|@uLdeABnkAoKjHdEnl@{G~@aJjTkUlZgRyiA}B_`Bej@gwBa\\`c@oK{[sS}XpwAilEf_@{q@dH|[|c@vjDsCrCdBnHOrK',
+'grnsI{`hdFqe@wu@qBiz@sF{NrGcLjgAlTjQhW`Kf`@vLluCoCl@eC{JgG_HiFnWcNpWoFhJuO~FVbLkH~Eaf@ox@iClH}BsD`k@wdB',
+'i`msIecedFpGwYfG~GdCzJnCm@rAxm@nEbWtLnTzUtEQbGhP~NhUlp@oJxIb@zBw`BtyAavApUcNmyAwDwBcAfEcw@}N|SqgAbp@ykB|BrDhCmH`f@nx@jH_FWcLtO_GjTs`@',
+'yktsI{__dFrAjfAsBrcCgOJ{OwFkL{LuImRmPhMrCxR_Bvg@bApSwR~UwDk\\_DZ_f@rl@_OuDeEol@nKkHCokAtLeeAdXqWpEdEtY{j@jAvAje@w^tOvHlEkV|IpLfCI',
+'owosI_{hdFi@s[pe@vu@s|ArrEcb@laCyw@at@kAeiA`G}^zk@cpAxAfEtnAu{AfNmh@',
+'up{sI}mfcFdG_{@Jo{@nIqs@sYiuFdK_B`EwH|MoE~]cg@lGdBtZhZrJld@{GzoCvKrq@cMfI{CdKjE~p@zFbKdDeEtDx@nA~Gs@fIrBrIqB`N~HfP{Jvz@m\\?}q@dX}T}DcJaE',
+'mwvsIgnycFlPiMtIlRjLzLzOvFfOKl@vk@xTxhAjB``AyBb\\qMlWpW`N`ULuLl_@wAzRbAhp@wOj_AaUl^kGrCePgAeg@zl@cQ`w@}BdVk[{GzJwz@_IgPpBaNsBsIr@gIoA_HuDy@eDdEkEwFkFgn@vA{OvNuKwKsq@zG{oCsJmd@uZiZmGeB`AiFzGeE|RdD~e@sl@~C[vDj\\vR_VcAqS~Awg@sCyR',
+'e|zsI{qidFgEth@_p@rh@kf@hhAgs@xmBcD`FuBqLyEfE_DmS_DfAyLkmAvDkA_ImcA`]sBvaAys@hBtOxGgCIbHvLkCoAsR~AgDv]zE}@cd@ze@mD',
+'m{`tIcfpdFzYzcC~\\bE~A~pAkq@hWu{@pDh@c`DrCmVvScb@nWe^',
+'{sftImildFlfCvDeAlwBcU~BoKpKit@zjCmO~UoRrJwWuhFNci@xCoe@x@yGfGzD',
+'ovctIquudFj\\tlAnF@zHtQ~AS@rH|HtHdE|PbKwDpAoIxABbAva@nDvVoWd^wSbb@sClVWrg@o~BuBqM{Fzs@yfE`XgoCtVxp@',
+'s~ctIyk_eFfWpBpRjP|LlCpNpQ^hHwClP|@nEdCeDzCtKb@`SyAjTtFz`@dGpL`S\\gJbbCwb@s`@gH~hCqL_UoFAk\\ulAuVyp@|IowBrC}jC',
+'kdatI_ardFaCvIoJjEyEqQ}HuHzHunCvb@r`@fJcbCnSiGhKbOdGl]fMbPzEgAlF|U|@d\\vVr`@wEnGkDoDkB~JcB{A_EbGPfH}TvF}Wpy@uM|T_KoAk@nEw@mBwCnB_C}EiIm@',
+'yjbsIa}zcFdPvU^rNrEkChDfCuA|GTtNyBSy@bKgExDcDtM{Alh@`I~TjHnE_EpIjAdGvCOxFoPdFhHfA}DdCfDdEsC\\jTeFoB}C~IbJpRbB}@nCeWlFhD]lHlB[dC|HcDxLnDbO`Ap[ekCjz@qJ|I{Qja@dNqj@q@qMsEi@p@gFeCwMkAdA{@aLfG{Hqk@s`Df}BarB',
+'ocgsIcr_dF|Rnm@pa@ze@hI`QlMxl@|Hxx@w}@`x@dc@`{BjGpd@gGzHz@`LjAeAdCvMq@fFrEh@p@pMeNpj@cFuIeG`@iQhf@wOrM{AsBeKh]aKwToAqQ~CgWtGpB`HmEn[cx@zFqd@?mP{Fog@qL{a@_LwUqVwX_e@}Hmt@bAsLmIkEkK_Bsk@l@{NjNus@hm@meBzF_Jtz@ge@',
+'{vesIczhdFn^le@d_@faAvJv_@u^v]eRnZvEtk@bVdoArt@n{Bo~@~x@}Hyx@mMyl@iIaQkd@kj@cP_i@bKuRpC_NEgt@wJck@w]ucAgIgb@gB_WlDki@|McSdb@Xp[tX',
+'sj{rIm{ycFeIf[tFlIfUcQbIpUkDnI`KdSuY|Rax@diAeMmIkc@ix@gYm}@gHsMm_@oTcZ_@e\\a\\yv@u`CcVeoAwEuk@dRoZt^w]hE`QzQ~QlWzCd[aM~Sm_@`GkZhCqf@ngBrlC~zAddDgMpJoIwEkJfLqKGmFnGcAvIhB|GoBbWzFlOIjR',
+'av`tIk_ieFf@vHfFxJbKaDz@hPtC~EpD|UkDhNbCrCaBvGdUbW|[tq@lEpDpH{MxKq@z@st@`o@sUjH~LhDyCzU`e@{BzHqAzi@eDxKxBhi@mWbReGeEeKnM}AkCkAzMrDlLi@rCbExE~Hma@pIlMtDcMjM|Jte@xiAfHNxFpGfC`MErN{Mju@md@_q@{h@uEoTuO}rDssGxm@y|A',
+'uyxsIa{udFep@bC~Ea{Avc@yyBt{@oG~[nDmBvS_EhBiCrHyKbcAgHtDqKkIeFnDbZ~[o]~oA@bNmHB}BxLiM?kAeAtCwX',
+'_w{rIa{leF_H`r@`AdYuH~Q}@lc@yKvGk]`FolA|HmQtNen@`y@_T}yBfCuNnPmRveAih@hAvGjLk@[dO|eBobArNbJ',
+'cpurIeo}eFuA|yGqCv_@g@vD__@rb@kS~e@cDdr@gFnWnGd]lHfv@dYb~@jIfPzU~}@_Wrj@~Kh]w@rMih@cw@qe@a[ycByr@yNvAiK|G|@mc@tH_RaAeY~Gar@gJ_HlBmTcDyIhMcAxB_H}@sHlF}P~VmoBdLaWkJsUhQmc@Quj@zPdDjPoTcFyJrFkLkG`K}Zkq@~KmWsF{QtByDeAyClK{UsBwW`|Ai`@lc@v@',
+'g|nrIknteFuNjTe[`RwQnIu^xCsYtAwNoI{L`@sFxJe}@e[xDoe@|BoyGrZvN~TtWxrC|_FdL~U',
+'_ywrIsyneFzEiUbDer@jS_f@~^sb@d}@d[e@xUpS`tAb]vfBpChYeEfbB|GjdBiZh~ByzAk}Bv@sM_Li]~Vsj@{U_~@kIgPeYc~@qPsvA',
+'ga_sI}p`eFoAzBb@xYwt@~k@gd@}aCfE{LwV}nAly@}eAlQuNvcBaNj[}PpPqCrr@xU|`Azd@|VhRbdCnuDqp@rqBeOfQ}GXiy@wI{NgJqQcm@kBc^_L}S{SmiAs\\ay@sk@a@a]l[}XrpCkt@gj@',
+'kdxrIcz~dFpQbm@zNfJtu@fITrI~Pz`@~RhWgQ`b@uGvFsIp@wUyDqz@qm@{eAkOi|BoPn@{UlKcUxEc|@|XspC`]m[rk@`@r\\`y@zSliA~K|SjBb^',
+'uyorIg`aeFs@pUuChAc[~@_CyEiEnJ{HhDdA|Cg@|^wJthDlDOwC~_Ay@lRaMeBjFxx@}@pm@cdArPqg@i@lI{z@eC{LxHkPmTe\\jr@_uB_SiW_Q{`@UsIpKIdOgQzg@{xAbKqa@zVotB}GkdB~a@|IA|BvJuBbGsJnG|AwAnqAr@~f@fFv^~C`s@lEhN',
+'k|lrIyeheFfZbgDlFbV_B|B`C|J`Du@bDlQeBrKaD~ByAzZsObj@}XpOyUZgUgO{AhZ|LfQcA~IoaAqrAid@aNIeCzHiDhEoJrCxEnZ_AtDsCRgSmEiN_Das@gFw^s@_g@hC_uAdUlMfE[l@}F`FNz@fDj`@@bd@{N',
+'kihrIw_geF{e@fl@gEfLU`NyG~PMn\\gDrM_RdN_CrVaGdCqFdU{HpCfFkLD_KkBMm@gKaDt@aC}J~A}ByF_X{YgeDjJyDyAa[nBgrAcEgj@mKwd@uIyw@}MsWeE~@p@y]pF{OjfBx|DxgAnlD',
+'ubnrIk{peFdE_AtJxM|LraAnMro@`Cj_@oBfrAxA`[_r@bU{]O{@gDaFOm@|FgEZeMoGy@oDeEMa@bCaBaXzA{C@{NoCkNzAwmAzZkRxS{a@tUqy@lAk`@',
+'qymrIakreF{FvQyAzy@{Nhl@o[pr@{ZjRJfb@iBz`@^|PpB`FAzN{AzCpAlWoG}AcGrJwJtB@}B_b@}IdEgbBqCiYc]wfBqSatAd@yUrFyJzLa@vNnIhy@oF|m@q\\tNkTta@hbA',
+'ab|rIs_sdFkEyj@v^{OfFeIrDgQVyo@yIedClhB`Tpz@pm@vUxDfP{EjPi]mo@xmBlTd\\yHjPdCzLmIzz@ey@oAac@{YgpBb`@',
+'skurIwxodFck@ar@wB~c@uEkFb@sJ}E_EuQzb@iHVyBsDaFrE_XySwDqMuGsAoMaSeUrFtBx^uEbQyEvCoQk@kGjIjEy[l@}ZeI}x@fpBc`@`c@zYv|AnCby@gMdAf\\hIEeDbwAa}At@',
+'wsnrI}wtdFdDzm@qF~s@|HlCeT|jCnBbUyCjFn@jHsEu@ObR{IoEl@iBeGr@JaC}Cy@DjDmC}EaJsBmHtt@oI[{GuJYeGUtCkFmJ}FsBaBvCiCeCyFrD_AsC{H|OyN{EdPmw@zBy^zG{|CiIDeAg\\xdB{XhZmM',
+'_nyrI{v{eFmKzUdAxCuBxDrFzQ_LlW|Zjq@jGaKsFjLbFxJkPnT{PeDi@lPum@qQkEfj@tJrm@qKfWoGCe@aMocEa{@llAsfFjsA|f@rk@_AbeAmYrBvW',
+'gngsIoa~eFfpEdVzb@dO_}BvvJiYjs@y{AorM',
+'u{drIch{dFm_@~Taf@~F{fB~z@cc@d_@yRxJsHrKaHcVqZkyBoHgYcL}Rx@kIaL}M_@qK~AaQfUfOxU[|XqOrOcj@fAkWhHcBdHcW`GeC~BsV~QeNfDsMLo\\xG_QTaNfEgLze@gl@h`BnbGfKbbAN~h@K~E',
+'uuqrIimydFmDN~KshEn]zIxr@rz@|`@lo@~Mho@dTpaB`HbVuZvc@m`Ajd@czAtV|@qm@kFyx@`MdBpEmsA',
+'mnerIgiqdFy_BsLePaJ{I_MqZew@_w@_x@wLkSrHsKxRyJbc@e_@zfB_{@`f@_Gl_@_UwQz}H',
+'cuerIezmdF}]hkCs`@k[oHhCmGeDQvCoMw@wYmJR}FeKaAUlW{GIgYs^gERcG}X]ySHuErDh@hEa~@iAe@jEcb@ci@eT`LgjAhVgiAt]n]pZdw@pUpUheBbOuE`nB',
+'mpkrIegidFyFhKuFCTcV{AuEsTkE}DvEqHsTuCnLcYyTz@wEkC`IzC|JeBlKoCM{GsJh@_KaBXxAmJaHaL~@`EeFt@iGcN|@uK|Ed@y@{GxCkFoBcUdT}jC}HmCpF_t@eD{m@lj@yWtZwc@`f@zm@iVfiAaLfjAbi@dTkEbb@hAd@iE`~@sDi@ItE\\xS`HxYEdV}LfQItDjChAG|I',
+'gplrI}rycFw_@sy@cz@ofAlLshAqJmh@{Ai@ZwEoE{VaE{FeDqRyPb@kl@}]wL_YmRwy@cHwKsWeRxXmeBxNzEzH}O~@rCxFsDhCdC`BwC|FrBjFlJTuCXdGzGtJnIZlFyp@zB_CrLtIEkD|Cx@K`CdGs@m@hB|NdHx@~DdFu@_AaE`H`LyAlJ`BYAfNtIjI~CqPgDkGjCaI{@vEbYxTtCoLpHrT|DwErTjEzAtEUbVnAVdDSxFiKF}IkCiAHuD|LgQDkVhDi@fYr^zGHTmWdK`AS|FvYlJnMv@PwClGdDnHiCzXvVnAxXatAh~IuKl[cPnYacAnnA',
+'k}qrI}hscFwaAonCrPa[zbAumDfH{a@d\\dTpbA`mAxS|[pZ|q@clD~hE',
+'ehqrI_j~cFoi@hlBso@o_AvJsZ}g@_u@kBjJeC{DlBaJqK_O|GupAvVk|@jOqaBrWdRbHvKlRvy@vL~Xjl@|]xPc@dDpR`EzFnEzV[vEzAh@pJlh@mLrhAaWyZe\\eTyE`[',
+'o|tsIojvdFo_Bu~AdFoDpKjIfHuDxKccAhCsH~DiBlBwSf[hO`cBbxAvZjRlh@vBlT{G{Hfa@}Uxa@_Oha@e`CwW',
+'qqzsIqu|dFld@~p@wVpoA}Dl`AeBrrAix@zAiLpFbBeYSuHwBoCj@wGkJD}GcEqZmf@{@yHfEaBbEwNzKgIzUwg@dCgw@vg@w}@rU`B',
+'i{psIwqudFa_CjgE}DmBgcAzL}FzDqb@tz@~P{C`Cna@uDdb@a^WhBwH_KsVlEwJh@{Im[vRaGgDEqSkDIuB{KgEq@dD{xBop@qo@i]u@vH{\\fN}Ehx@{AbA_x@np@mD_D`ZtOdA|ByLlHCAcNn]_pArbA|`A|aCnX',
+'_|zsIasidFhFavBfEp@tBzKjDHDpS`GfDl[wRi@zImEvJ~JrViBvH`^VtDeb@aCoa@_QzCpb@uz@|F{DfcA{L|DlBcjBtfDmKwKkJuBsK|AmUxQsYhH',
+'afqsIo_ndFgg@zCs`@ipB~tAqdCr^~@uFpqBtj@qApSpG_CdBJhIlDrCgP~o@Z`Qul@bNB~_AwUyRmPaY',
+'__psIwjldFwMbTw`A~KiPpImAoXqRz`@e]hH}b@vVww@tAySwNpuCgiFr`@hpBrh@uD`OzYvUxRc@zE',
+'{dbtIqafeFbvCbjFeAnCmF}A_G}JmU`r@mPqCge@y[iYbMgOpSvBcI_@iHqNqQ}LmCuVgRcSu@`CojAlLku@fg@{rA',
+'_xatIol}dFdOoShYcMfe@x[lPpClUar@~F|JlF|AdAoCvc@zp@x_@|JCpCsg@dy@eCfw@{Uvg@{KfIcEvNeEbBa@oTmF}U{EfA}NqRoE_[gGqKuDuB}GxFuUh@iFs@cEiGwHcf@xAkTc@aS{CuKaDjB?aK',
+'geasI_ypeFzg@v}CweAhh@uQjTyAtS_WgbCyJsU}MgIaE_b@hYks@|o@cpCb{Ar[uJtuAon@df@',
+'}crsIqr}eFzBtbCnD`hLqm@wxDmE}aEsSoiDf_AqD',
+'ugosIo}}eFzF~m@oIdYqDdg@|FfAfChpCa^bBSme@qz@zA_DqxEf{A}I',
+'{tcsI}ksdFobBsC_BiJkRfGMy\\nCgZrE_UvMoUfWgUp|@cb@jNgVtC~JuGjf@`HvE`b@hFd@jKiGj`@nHzBkBbPnFh_@tEh~@qh@vOiAk]cK`AaAkY',
+'i`gsIgcqdFxUfWl^zHzT|h@|cAx{@ri@jr@xN|ZdO~p@jDhY~Ape@iCpf@aGjZ}GbOaKhOe[`MmW{CqHqFiHmJaQyq@ig@onAmw@ks@oA{_@bAyUzIwCeAsUwL`ImG{|@rBuUkJkAx@cSgJmG~Iof@tJ}H',
+'_zmsIoh_eF|CW`Vr\\}FhYv^rfAjU|G\\ht@jElf@PtTzSfm@l]~d@nAzPaEsIq@hBqMyEjBjCo@tFkToPge@{EtBi\\yn@cXYeUyr@lRuKeAiMlJoB}O|KkRnJ_c@~k@ybFz@dU',
+'}pcsIwjccFp@eXsF{v@xPshC^cxEhnB}l@mA~e@nNhDpD~SjAdw@xFlL`AjPmWdy@~TzC{Q~s@jDLtWdm@bMqG|GzSghAt|AopBv{@',
+'ixfsI_mkdFJtv@mTgAgH|AoIfKyDoNeM_MGak@yP}BxIs\\_AcAjRqnAsBeJb@eKcLmGrHo]p`@nTqFd[fJlGy@bSjJjAsB~TlD|q@~ArJvLaIdArU{IvC',
+'__psIwjldF^{fAtl@cN[aQ|Sc{@y@{EbCnAjIoMhf@qI~@_Lbg@kAfIjHbUq@nNaGp@hBsCu]oCmDzBkL|@~DvZ{e@xEcDhBzGr[zGcAnVnAlj@~BjZxGz\\uJ|HmBhJq`@oTkIv_@eLgP_OvXkAqBsGvNiBiBqInUtBtIoLpWsF_J}@lGql@ljAbLxe@uBpDaJdEqHk^sPk[ekA_WsBdD',
+'gelsI}gjdFcLye@pl@mjA|@mGrF~InLqWuBuIpIoUhBhBrGwNjApB~NwXdLfPzLdEc@dKrBdJwAvPsOx|@~@bAyIr\\xP|BF`k@dM~LxDnNkGbYo@bWfB~VfIfb@v]tcAzIve@`@ry@wI`ZaVhTqi@pW}HxMmS}t@nJyIaTan@qQkQPcG{UuEuLoToEcWgNqeDQ}XvMwJ',
+'cjhsIihudFsCwT~DkKrBkX}Aqm@cIcd@x@{[vA{K|FqFoA_KdOg]~N}jAnb@ojApHgJ|ZgPWbErk@f_@o@rH{Tdi@hQuANbJnDpCTxJpBYJfFpCa@sBjIrDlFpHtk@m^nR{ChIzD~^rWgNlA`g@u]|e@q|@bb@gWfUwMnUmHfb@s[{G',
+'}qcsIyqrdFfJy@hAj]ph@wOh@rL}D~FoAfY|JtCcJnw@`HrLw@|FfJjPcDnHkB]jJ|JfEuJfQp\\hDoApKdPRpTcSh[yN}Zsi@kr@}cAy{@{T}h@m^{HcTkToIw_@sDoq@jRgG~AhJzQ{AroAnF|AbY',
+'eycsIe|meFlIfYzi@`nFgJzKvV|nA{Lv]wb@tgBqC`@KgFqBXUyJoDqCOcJiQtAzTei@n@sHsk@g_@VcE}d@jSIcXqIm@jDoaAv\\iMfPoQxIi_@bCkk@sh@u\\ad@qQjH}YnXsb@pFmOpLsiAvP}e@`E~a@dQxM',
+'sjfsIkldeFeDd~@pIl@HbXnPkGaPnOob@njAePdnAwOyNaYrOoFoDiB{Ir@_l@}AyMmKoPiN{AuV}RwIwRtOk^aSc`@}_@idAzy@yk@jT\\jd@fQbUiEbJqJfIcRhUwpA`d@pQrh@t\\cCjk@mFbYqOnT_a@xS',
+'wwcsIw_|dFhYkOqHuk@sDmFdn@mdC`d@lcCvt@_l@Tq]`u@bj@yEb|@mKbUo@zUk[gBioAxXik@Nga@dQ{D__@~HmL',
+'okcsI{owdFsGqEtGkf@uC_KhNuNmAag@|t@mBhoAyXj[fBvyAxKdKh_DcAtTsDfQgFdIcT`KuWhGkeAs@}Cjn@zIh{@wS~RT`CuTlG{b@mLNi`@eSUgHowAoFi_@jBcPoH{BhGk`@e@kKob@oF',
+'ag|rIg`odFnIrV~aAvgAdM|g@nK_DdLnMc_@v|Aqe@hbAin@wx@{zAw`Dv~@{u@v[o`@',
+'qdxrIq~edFaD`XoJv^ev@oz@nYmm@to@olC~_CdfCkOpaB}Uhx@c|AmcB',
+'oh_sIupldFx_BpiDrbAlvA_x@zkBuUwg@ogBslC_Bqe@kDiYeO_q@j\\kh@|Mg[',
+'_hxrI_~`dFit@bnBw~@}qB~w@{kBiSu\\`K{Srv@hz@{AfH`HzIzU|JZtu@gPdP',
+'ugwrIyakdFmXkZqOvn@eLoMoK~CeM}g@_bAwgAqIwY|MoRjR\\bGqEnD{QyBg\\dJoDhLUdKrQtGrAvDpM~WxS`FsExBrDhHWtQ{b@|E~Dc@rJtEjFmCdf@_HxZhChMfAt\\cBpExAtFyAbDeAra@',
+'kbwrIywldFqE_k@~GyZdGekAlj@~q@v}As@mEp_BmZh{AuOpfAqfByjBdAsa@xAcDyAuFbBqE',
+'qdxrIq~edFb|AlcBwHvtApK~NmB`JdCzDjBkJ|g@~t@wJrZro@n_Ak[phAaPtYsw@{vB}}AwjCtN}`@jMuJ`CmIaAwp@sQ}FiL{M|Lyg@`DaX',
+'acwrIsu{cFaOtMsF|P}Dj\\xAzb@_CxLcl@`h@{FnYqOqBeNiVmLnB~\\{VaKeSjDoIcIqUgUbQuFmI`K_c@q@sJwFeNjBkXiBoGt@}HzFwHdNs@vGkJnIvEfMqJqDoHrd@elApiAdlBeFa@wMhY',
+'ynvrIa`ncFuHsc@}_@ik@s]qrAsiAuqB`K_EdNhVnNfC|GeZfi@}b@vEwPuAad@`Gad@nDgIvL_J`P_]dF`@jSp]jzBjfGodCd|C}JtJ',
+'ev}rIeehcF}G{SsLdHeXym@kDMxQur@}TeElWey@aAkPyFmLkAew@qD_ToNiDlA_f@kDr@aAq[oDcObDyLeC}HmBZ\\mHmFiDoCdWcB|@cJqR|C_JdFnB]kTeErCeCgDgA|DeFiHyFnPwCNkAeG~DqIkHoEaI_UxCmp@lHoKx@cK~BO[qMpAkHeDyBsEjC_@sNdMnJbZ^hYrM`KfNp\\tcArZpn@|UdSvt@geA~jAdtBr]prA|_@hk@pFvVbAzKiIpHctB`wAeu@jZwp@z|@',
+'cmesIggqeFgZ_P|D_JaDyJwEtA}J{Gh@aWk`@jRqQebBrBc^ij@cR`OgqBxj@`SlFkj@vNfR|CyApaApsI}KJeDiEa@kL',
+'udksIy`veFfJWjV`InHcDe@cNfDsb@hj@bRsBb^pQdbBj`@kRi@`W|JzGvEuA`DxJ}D~IfZ~O`@jLdDhE|KKnG|d@wP|e@qLriAmb@hx@oZhaBePf]ii@iwEkDfBcDoE}Iey@eJq]xCm@wOir@w@myAeJwy@',
+'yqksIgtkeFtXiBzGwM`c@qShi@hwE{WdKsg@qQuYn@qt@ji@iU`VgLd\\cEzc@uCLEmHmFQ_CaFjH{Y{G_B_B{_@yBb@kBwH|D_D_AcTcNpCvDiUmDk_@sPy\\iMuLmD_LfAo|@j`@vHlfA_Eth@_H?yO',
+'shnsIombeFlFPDlHib@\\cU_c@wEwBae@rf@cMdAoMov@xCuEcHaQqLylAsS_c@nEkKq@cwAr`Ai@n^dIgAn|@lD~KhMtLrPx\\lDj_@wDhUbNqC~@bT}D~CjBvHxBc@~Az_@zG~AkHzY~B`F',
+'{crsI_xceFnMnv@i[iRiXnJmDpP]bNyCcBzE|K_]`q@uIsMr@jLuLzp@_H|NkWjY_\\oDu{@nGp_@qzBzzA{lGl\\i{@jMoMlP_Dp@bwAoEjKrS~b@pLxlAbH`QyCtE',
+'sk|sIilqeFzbEqWZwSfLWCrLhDkBjVjkBh\\`bAtNpo@rI`HmP~CkMnMsXhq@u~AzvGq_@pzBnA_T_BePmGoJiIe@ue@yiAkM}JuDbMqImM_Ila@aHoOa@mR`AyB|AjCdKoMdGdElWcRyBii@dDyKpA{i@zB{HkR}_@oBcDiDxCkH_Mao@rU{@rt@yKp@qHzMmEqD}[uq@eUcW`BwGcCsCjDiNqD}UuC_F{@iPcK`DgFyJg@wHliC}kG',
+'edtsI_m}eFrSniDlE|aEri@jeD~Gxo@}n@h@_IyFiOyp@q]ueAcUwgBiDjBBsLgLV[vS{bEpWvpDgsIlRaTzRcLjm@gI',
+'aeksIw`veFpJty@HjqAdQjz@yCl@dJp]|Idy@bDnEu]hP{GvMuXhB?xOqd@hGqjAtE}z@_RsU]oD_e@}BsiIpz@{ARle@t|CiJ',
+'o|fsIoh{eF}CxAwNgRmFjj@yj@aSeTlsC`@pOoHbD{WeIwgCbHgCipC}FgApDeg@nIeY{F_n@blBiJhkChFvP~wA',
+'smhsIga{dFgCxk@vInh@~@bf@{AzTwEzN~@fKgb@rk@sC{Sm]_e@{Sgm@QuTkEmf@]it@kU}Gw^sfA|FiYaVs\\}CVq@gfB|Len@fZs\\t_@xcA`Sb`@uOj^vIvRtV|RhNzAlKnP|AxMs@~k@hBzInFnD`YsOvOxN_N~YnA~J}FpF'
+];
+function decodeDistrictPoly(s){const c=[];let i=0,la=0,lo=0;while(i<s.length){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32);la+=(r&1)?~(r>>1):(r>>1);sh=0;r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32);lo+=(r&1)?~(r>>1):(r>>1);c.push([lo/1e5,la/1e5]);}return c;}
+const DISTRICT_GEO={type:'FeatureCollection',features:DISTRICT_POLYS.map(s=>({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[decodeDistrictPoly(s)]}}))};
 
-/* ============ РАЙОНЫ МОСКВЫ (ТОЧНЫЕ ГРАНИЦЫ OSM + КЭШ) ============ */
-const DISTRICTS=[{"name": "Измайлово", "poly": [[37.7868, 55.7924], [37.788183, 55.79258], [37.789566, 55.792731], [37.79095, 55.792827], [37.792336, 55.792855], [37.793723, 55.792816], [37.795111, 55.792723], [37.7965, 55.7926], [37.798076, 55.792709], [37.79965, 55.792788], [37.801224, 55.792813], [37.802795, 55.79277], [37.804365, 55.792659], [37.805933, 55.792495], [37.8075, 55.7923], [37.808889, 55.792423], [37.810277, 55.792516], [37.811664, 55.792555], [37.81305, 55.792527], [37.814434, 55.792431], [37.815817, 55.79228], [37.8172, 55.7921], [37.817134, 55.793071], [37.817099, 55.794039], [37.817117, 55.795002], [37.817203, 55.795959], [37.817356, 55.79691], [37.817563, 55.797856], [37.8178, 55.7988], [37.817734, 55.799954], [37.817699, 55.801106], [37.817717, 55.802254], [37.817803, 55.803397], [37.817956, 55.804535], [37.818163, 55.805669], [37.8184, 55.8068], [37.818277, 55.807776], [37.818184, 55.808751], [37.818145, 55.809724], [37.818173, 55.810696], [37.818269, 55.811665], [37.81842, 55.812633], [37.8186, 55.8136], [37.816873, 55.813434], [37.815145, 55.813298], [37.813417, 55.813216], [37.811689, 55.813202], [37.809959, 55.813255], [37.80823, 55.813362], [37.8065, 55.8135], [37.804926, 55.813377], [37.803352, 55.813284], [37.80178, 55.813245], [37.800208, 55.813273], [37.798638, 55.813369], [37.797069, 55.81352], [37.7955, 55.8137], [37.794379, 55.813491], [37.793257, 55.813312], [37.792132, 55.813188], [37.791003, 55.813131], [37.789871, 55.813141], [37.788736, 55.813205], [37.7876, 55.8133], [37.78768, 55.81185], [37.78773, 55.810401], [37.787727, 55.808955], [37.787655, 55.807512], [37.787516, 55.806072], [37.787323, 55.804635], [37.7871, 55.8032], [37.787209, 55.801653], [37.787288, 55.800107], [37.787313, 55.798562], [37.78727, 55.797019], [37.787159, 55.795478], [37.786995, 55.793939], [37.7868, 55.7924]]}, {"name": "Восточное Измайлово", "poly": [[37.8172, 55.7921], [37.818954, 55.791927], [37.820709, 55.79178], [37.822464, 55.791679], [37.824221, 55.791636], [37.82598, 55.791651], [37.82774, 55.791713], [37.8295, 55.7918], [37.831255, 55.791641], [37.83301, 55.791508], [37.834767, 55.791422], [37.836524, 55.791393], [37.838282, 55.791423], [37.840041, 55.791498], [37.8418, 55.7916], [37.842459, 55.792018], [37.8431, 55.792454], [37.84371, 55.792925], [37.844281, 55.79344], [37.844814, 55.793997], [37.845316, 55.794589], [37.8458, 55.7952], [37.84603, 55.796519], [37.846234, 55.79784], [37.846392, 55.799164], [37.846492, 55.800492], [37.846534, 55.801825], [37.84653, 55.803162], [37.8465, 55.8045], [37.846587, 55.806032], [37.846649, 55.807564], [37.846664, 55.809094], [37.846621, 55.810622], [37.84652, 55.812149], [37.846373, 55.813675], [37.8462, 55.8152], [37.844235, 55.815216], [37.842272, 55.815206], [37.840312, 55.815149], [37.838354, 55.815035], [37.836401, 55.814863], [37.83445, 55.814644], [37.8325, 55.8144], [37.830507, 55.814416], [37.828515, 55.814406], [37.826526, 55.814349], [37.82454, 55.814235], [37.822558, 55.814063], [37.820578, 55.813844], [37.8186, 55.8136], [37.818441, 55.812632], [37.818308, 55.811664], [37.818222, 55.810694], [37.818193, 55.809723], [37.818223, 55.80875], [37.818298, 55.807775], [37.8184, 55.8068], [37.818184, 55.805667], [37.817995, 55.804532], [37.817851, 55.803393], [37.817765, 55.80225], [37.817738, 55.801103], [37.817756, 55.799953], [37.8178, 55.7988], [37.817585, 55.797854], [37.817395, 55.796907], [37.817252, 55.795955], [37.817166, 55.794998], [37.817138, 55.794035], [37.817156, 55.793069], [37.8172, 55.7921]]}, {"name": "Северное Измайлово", "poly": [[37.7876, 55.8133], [37.788722, 55.813487], [37.789845, 55.813649], [37.790971, 55.813764], [37.792099, 55.813821], [37.793231, 55.81382], [37.794365, 55.813773], [37.7955, 55.8137], [37.798801, 55.813816], [37.802101, 55.813906], [37.805401, 55.81395], [37.808701, 55.813935], [37.812001, 55.813863], [37.815301, 55.813744], [37.8186, 55.8136], [37.820578, 55.813844], [37.822558, 55.814063], [37.82454, 55.814235], [37.826526, 55.814349], [37.828515, 55.814406], [37.830507, 55.814416], [37.8325, 55.8144], [37.83445, 55.814644], [37.836401, 55.814863], [37.838354, 55.815035], [37.840312, 55.815149], [37.842272, 55.815206], [37.844235, 55.815216], [37.8462, 55.8152], [37.846027, 55.816281], [37.84588, 55.817362], [37.845779, 55.818446], [37.845736, 55.819531], [37.845751, 55.820619], [37.845813, 55.821709], [37.8459, 55.8228], [37.845533, 55.823532], [37.845191, 55.824272], [37.844892, 55.825026], [37.84465, 55.825798], [37.844462, 55.826587], [37.844319, 55.827389], [37.8442, 55.8282], [37.841674, 55.828027], [37.839147, 55.82788], [37.836619, 55.827779], [37.834091, 55.827736], [37.831561, 55.827751], [37.829031, 55.827813], [37.8265, 55.8279], [37.823645, 55.827727], [37.820789, 55.82758], [37.817933, 55.827479], [37.815076, 55.827436], [37.812218, 55.827451], [37.809359, 55.827513], [37.8065, 55.8276], [37.803974, 55.827427], [37.801447, 55.82728], [37.798919, 55.827179], [37.796391, 55.827136], [37.793861, 55.827151], [37.791331, 55.827213], [37.7888, 55.8273], [37.78883, 55.826273], [37.788833, 55.825248], [37.788791, 55.824228], [37.788691, 55.823214], [37.788533, 55.822206], [37.78833, 55.821202], [37.7881, 55.8202], [37.788158, 55.819205], [37.788191, 55.818212], [37.788177, 55.817222], [37.788106, 55.816236], [37.787977, 55.815254], [37.787801, 55.814276], [37.7876, 55.8133]]}, {"name": "Измайловский парк", "poly": [[37.7525, 55.7688], [37.754618, 55.76906], [37.756737, 55.769293], [37.758858, 55.769478], [37.760981, 55.7696], [37.763108, 55.769653], [37.765237, 55.769643], [37.767368, 55.769585], [37.7695, 55.7695], [37.771577, 55.769797], [37.773656, 55.770068], [37.775738, 55.77029], [37.777823, 55.770449], [37.779913, 55.77054], [37.782006, 55.770568], [37.784102, 55.770547], [37.7862, 55.7705], [37.786078, 55.771881], [37.785982, 55.773262], [37.785935, 55.77464], [37.78595, 55.776016], [37.786035, 55.77739], [37.786182, 55.778762], [37.786378, 55.780131], [37.7866, 55.7815], [37.786453, 55.782866], [37.786332, 55.784231], [37.786259, 55.785595], [37.78625, 55.786958], [37.786309, 55.78832], [37.786432, 55.789681], [37.786603, 55.791041], [37.7868, 55.7924], [37.784892, 55.792178], [37.782983, 55.791982], [37.781073, 55.791834], [37.779162, 55.79175], [37.777248, 55.791734], [37.775333, 55.791782], [37.773417, 55.791878], [37.7715, 55.792], [37.769341, 55.791778], [37.767182, 55.791582], [37.765022, 55.791434], [37.76286, 55.79135], [37.760697, 55.791334], [37.758532, 55.791382], [37.756366, 55.791478], [37.7542, 55.7916], [37.754196, 55.790154], [37.754166, 55.788711], [37.754088, 55.787274], [37.753947, 55.785845], [37.753738, 55.784424], [37.753466, 55.783011], [37.753146, 55.781604], [37.7528, 55.7802], [37.752935, 55.77877], [37.753043, 55.777342], [37.753103, 55.775914], [37.7531, 55.774488], [37.753028, 55.773064], [37.752893, 55.771642], [37.75271, 55.77022], [37.7525, 55.7688]]}, {"name": "Перово", "poly": [[37.7522, 55.7392], [37.755382, 55.739416], [37.758565, 55.739606], [37.761749, 55.73975], [37.764935, 55.739835], [37.768122, 55.739863], [37.771311, 55.739844], [37.7745, 55.7398], [37.777394, 55.740073], [37.780288, 55.74032], [37.783186, 55.740521], [37.786086, 55.740664], [37.788988, 55.740749], [37.791894, 55.740787], [37.7948, 55.7408], [37.794584, 55.742794], [37.794394, 55.74479], [37.794251, 55.746787], [37.794165, 55.748787], [37.794137, 55.75079], [37.794156, 55.752794], [37.7942, 55.7548], [37.794013, 55.756796], [37.793851, 55.758793], [37.793736, 55.760792], [37.793679, 55.762792], [37.79368, 55.764793], [37.793727, 55.766796], [37.7938, 55.7688], [37.790753, 55.768756], [37.787708, 55.768737], [37.784663, 55.768765], [37.78162, 55.76885], [37.778579, 55.768994], [37.775539, 55.769184], [37.7725, 55.7694], [37.769647, 55.769184], [37.766793, 55.768994], [37.763937, 55.768851], [37.76108, 55.768765], [37.758221, 55.768737], [37.755361, 55.768756], [37.7525, 55.7688], [37.752602, 55.766684], [37.752677, 55.764568], [37.752707, 55.762453], [37.752678, 55.760339], [37.752592, 55.758225], [37.752459, 55.756113], [37.7523, 55.754], [37.752416, 55.751885], [37.752506, 55.74977], [37.75255, 55.747655], [37.752535, 55.745541], [37.752463, 55.743427], [37.752344, 55.741313], [37.7522, 55.7392]]}, {"name": "Новогиреево", "poly": [[37.7948, 55.7408], [37.798188, 55.740777], [37.801576, 55.740776], [37.804963, 55.740813], [37.808349, 55.740899], [37.811734, 55.741033], [37.815117, 55.741206], [37.8185, 55.7414], [37.82179, 55.741434], [37.82508, 55.74149], [37.828368, 55.741585], [37.831653, 55.741728], [37.834937, 55.741919], [37.838219, 55.742149], [37.8415, 55.7424], [37.841651, 55.744269], [37.841781, 55.746138], [37.841872, 55.748009], [37.841915, 55.74988], [37.84191, 55.751753], [37.841866, 55.753626], [37.8418, 55.7555], [37.841765, 55.757493], [37.841709, 55.759485], [37.841615, 55.761475], [37.841472, 55.76346], [37.841281, 55.765443], [37.841051, 55.767422], [37.8408, 55.7694], [37.837472, 55.769537], [37.834145, 55.769653], [37.830816, 55.769729], [37.827488, 55.769758], [37.824159, 55.769738], [37.82083, 55.76968], [37.8175, 55.7696], [37.814111, 55.769594], [37.810722, 55.769567], [37.807335, 55.769501], [37.803949, 55.769386], [37.800565, 55.769224], [37.797182, 55.769023], [37.7938, 55.7688], [37.793749, 55.766797], [37.793719, 55.764794], [37.793728, 55.762793], [37.793785, 55.760793], [37.79389, 55.758794], [37.794034, 55.756797], [37.7942, 55.7548], [37.794177, 55.752795], [37.794176, 55.750792], [37.794214, 55.74879], [37.794299, 55.74679], [37.794433, 55.744792], [37.794606, 55.742795], [37.7948, 55.7408]]}, {"name": "Ивановское", "poly": [[37.8175, 55.7696], [37.82083, 55.769702], [37.824159, 55.769777], [37.827488, 55.769807], [37.830817, 55.769778], [37.834145, 55.769692], [37.837473, 55.769559], [37.8408, 55.7694], [37.8414, 55.770763], [37.842023, 55.772113], [37.842687, 55.773441], [37.843401, 55.774741], [37.844166, 55.776013], [37.844972, 55.777263], [37.8458, 55.7785], [37.84567, 55.780371], [37.845565, 55.782243], [37.845508, 55.784114], [37.845508, 55.785986], [37.845565, 55.787857], [37.84567, 55.789729], [37.8458, 55.7916], [37.84347, 55.791498], [37.84114, 55.791423], [37.838811, 55.791393], [37.836482, 55.791422], [37.834154, 55.791508], [37.831827, 55.791641], [37.8295, 55.7918], [37.82774, 55.791713], [37.82598, 55.791651], [37.824221, 55.791636], [37.822464, 55.791679], [37.820709, 55.79178], [37.818954, 55.791927], [37.8172, 55.7921], [37.817344, 55.790487], [37.817463, 55.788874], [37.817535, 55.78726], [37.81755, 55.785645], [37.817506, 55.784031], [37.817416, 55.782415], [37.8173, 55.7808], [37.817459, 55.779202], [37.817592, 55.777604], [37.817678, 55.776005], [37.817707, 55.774405], [37.817677, 55.772804], [37.817602, 55.771202], [37.8175, 55.7696]]}, {"name": "Соколиная Гора", "poly": [[37.7162, 55.7568], [37.718952, 55.757038], [37.721706, 55.757245], [37.724461, 55.757398], [37.727218, 55.757484], [37.729977, 55.757502], [37.732738, 55.757466], [37.7355, 55.7574], [37.737934, 55.757694], [37.74037, 55.757959], [37.742809, 55.758169], [37.745252, 55.758312], [37.747698, 55.758387], [37.750148, 55.758409], [37.7526, 55.7584], [37.75242, 55.760412], [37.752269, 55.762425], [37.752173, 55.764438], [37.752145, 55.766452], [37.752184, 55.768468], [37.752277, 55.770484], [37.7524, 55.7725], [37.752262, 55.774458], [37.752155, 55.776416], [37.752102, 55.778374], [37.752116, 55.780331], [37.752198, 55.782288], [37.752334, 55.784244], [37.7525, 55.7862], [37.749887, 55.78602], [37.747274, 55.785869], [37.744661, 55.785773], [37.742047, 55.785745], [37.739432, 55.785784], [37.736816, 55.785877], [37.7342, 55.786], [37.731659, 55.78582], [37.729117, 55.785669], [37.726575, 55.785573], [37.724032, 55.785545], [37.721489, 55.785584], [37.718945, 55.785677], [37.7164, 55.7858], [37.716538, 55.783713], [37.716645, 55.781627], [37.716698, 55.779541], [37.716684, 55.777455], [37.716602, 55.77537], [37.716466, 55.773285], [37.7163, 55.7712], [37.716438, 55.769142], [37.716545, 55.767084], [37.716598, 55.765026], [37.716584, 55.762969], [37.716502, 55.760912], [37.716366, 55.758856], [37.7162, 55.7568]]}, {"name": "Преображенское", "poly": [[37.7164, 55.7858], [37.719131, 55.785713], [37.721861, 55.785651], [37.72459, 55.785636], [37.727319, 55.785679], [37.730047, 55.78578], [37.732773, 55.785927], [37.7355, 55.7861], [37.738174, 55.786013], [37.740847, 55.785951], [37.743519, 55.785936], [37.74619, 55.785979], [37.748861, 55.78608], [37.751531, 55.786227], [37.7542, 55.7864], [37.754373, 55.788369], [37.75452, 55.790338], [37.754621, 55.792308], [37.754664, 55.794279], [37.754649, 55.796252], [37.754587, 55.798226], [37.7545, 55.8002], [37.754587, 55.802117], [37.754649, 55.804034], [37.754664, 55.805949], [37.754621, 55.807864], [37.75452, 55.809777], [37.754373, 55.811689], [37.7542, 55.8136], [37.751484, 55.813702], [37.748769, 55.813777], [37.746054, 55.813807], [37.74334, 55.813778], [37.740626, 55.813692], [37.737913, 55.813559], [37.7352, 55.8134], [37.732556, 55.813502], [37.729912, 55.813577], [37.727268, 55.813607], [37.724625, 55.813578], [37.721983, 55.813492], [37.719341, 55.813359], [37.7167, 55.8132], [37.716541, 55.811202], [37.716408, 55.809203], [37.716322, 55.807204], [37.716293, 55.805204], [37.716323, 55.803203], [37.716398, 55.801202], [37.7165, 55.7992], [37.716356, 55.797287], [37.716237, 55.795373], [37.716165, 55.793459], [37.71615, 55.791545], [37.716194, 55.78963], [37.716284, 55.787715], [37.7164, 55.7858]]}, {"name": "Богородское", "poly": [[37.7167, 55.8132], [37.719484, 55.81338], [37.722269, 55.813531], [37.725054, 55.813627], [37.727839, 55.813655], [37.730626, 55.813616], [37.733413, 55.813523], [37.7362, 55.8134], [37.738997, 55.813609], [37.741794, 55.813788], [37.744593, 55.813913], [37.747393, 55.81397], [37.750194, 55.813959], [37.752997, 55.813895], [37.7558, 55.8138], [37.755705, 55.815804], [37.755641, 55.817808], [37.75563, 55.81981], [37.755687, 55.82181], [37.755812, 55.823808], [37.755991, 55.825804], [37.7562, 55.8278], [37.755991, 55.82971], [37.755812, 55.83162], [37.755687, 55.833533], [37.75563, 55.835447], [37.755641, 55.837363], [37.755705, 55.839281], [37.7558, 55.8412], [37.753003, 55.840991], [37.750206, 55.840812], [37.747407, 55.840687], [37.744607, 55.84063], [37.741806, 55.840641], [37.739003, 55.840705], [37.7362, 55.8408], [37.733462, 55.840563], [37.730723, 55.840355], [37.727982, 55.840202], [37.725239, 55.840116], [37.722494, 55.840098], [37.719748, 55.840134], [37.717, 55.8402], [37.717123, 55.838283], [37.717216, 55.836367], [37.717255, 55.834452], [37.717227, 55.832538], [37.717131, 55.830624], [37.71698, 55.828712], [37.7168, 55.8268], [37.716938, 55.824856], [37.717045, 55.822912], [37.717098, 55.820969], [37.717084, 55.819026], [37.717002, 55.817084], [37.716866, 55.815142], [37.7167, 55.8132]]}, {"name": "Гольяново", "poly": [[37.7888, 55.8273], [37.793044, 55.827213], [37.797288, 55.827151], [37.801532, 55.827136], [37.805774, 55.827179], [37.810017, 55.82728], [37.814258, 55.827427], [37.8185, 55.8276], [37.822174, 55.827556], [37.825848, 55.827537], [37.829521, 55.827565], [37.833193, 55.82765], [37.836863, 55.827794], [37.840532, 55.827984], [37.8442, 55.8282], [37.845808, 55.829681], [37.847397, 55.83118], [37.848953, 55.832711], [37.850468, 55.834283], [37.85194, 55.835894], [37.853379, 55.837538], [37.8548, 55.8392], [37.854787, 55.841067], [37.854748, 55.842932], [37.854663, 55.844794], [37.85452, 55.846651], [37.85432, 55.848504], [37.854073, 55.850353], [37.8538, 55.8522], [37.849182, 55.852187], [37.844564, 55.852149], [37.839948, 55.852064], [37.835334, 55.851921], [37.830721, 55.85172], [37.82611, 55.851473], [37.8215, 55.8512], [37.816883, 55.851244], [37.812267, 55.851263], [37.807652, 55.851235], [37.803037, 55.85115], [37.798424, 55.851006], [37.793812, 55.850816], [37.7892, 55.8506], [37.789041, 55.848945], [37.788908, 55.84729], [37.788822, 55.845634], [37.788793, 55.843976], [37.788823, 55.842318], [37.788898, 55.840659], [37.789, 55.839], [37.788841, 55.837331], [37.788708, 55.835661], [37.788622, 55.833991], [37.788593, 55.832319], [37.788623, 55.830647], [37.788698, 55.828974], [37.7888, 55.8273]]}, {"name": "Метрогородок", "poly": [[37.7558, 55.8138], [37.758146, 55.813931], [37.760491, 55.814027], [37.762836, 55.814061], [37.765179, 55.814018], [37.76752, 55.813898], [37.76986, 55.813716], [37.7722, 55.8135], [37.774402, 55.813645], [37.776604, 55.813756], [37.778805, 55.813804], [37.781005, 55.813776], [37.783204, 55.81367], [37.785402, 55.813502], [37.7876, 55.8133], [37.787599, 55.815315], [37.787631, 55.817327], [37.787726, 55.819333], [37.787897, 55.821333], [37.788146, 55.823327], [37.788456, 55.825315], [37.7888, 55.8273], [37.788684, 55.830632], [37.788602, 55.833963], [37.788582, 55.837292], [37.788639, 55.840621], [37.788773, 55.843948], [37.788969, 55.847274], [37.7892, 55.8506], [37.786815, 55.849803], [37.784421, 55.84904], [37.782012, 55.848337], [37.779583, 55.847708], [37.777136, 55.847154], [37.774672, 55.846661], [37.7722, 55.8462], [37.769908, 55.84532], [37.767605, 55.844472], [37.765285, 55.843684], [37.762942, 55.84297], [37.760577, 55.842329], [37.758193, 55.841748], [37.7558, 55.8412], [37.756002, 55.839245], [37.75617, 55.83729], [37.756276, 55.835334], [37.756304, 55.833377], [37.756256, 55.831419], [37.756145, 55.82946], [37.756, 55.8275], [37.756145, 55.82554], [37.756256, 55.823581], [37.756304, 55.821623], [37.756276, 55.819666], [37.75617, 55.81771], [37.756002, 55.815755], [37.7558, 55.8138]]}, {"name": "Сокольники", "poly": [[37.6622, 55.7862], [37.665576, 55.786347], [37.668952, 55.786468], [37.672328, 55.786541], [37.675703, 55.78655], [37.679078, 55.786491], [37.682452, 55.786368], [37.685826, 55.786197], [37.6892, 55.786], [37.692601, 55.786147], [37.696002, 55.786268], [37.699403, 55.786341], [37.702803, 55.78635], [37.706203, 55.786291], [37.709602, 55.786168], [37.713001, 55.785997], [37.7164, 55.7858], [37.71624, 55.787514], [37.716107, 55.789227], [37.716022, 55.790941], [37.716, 55.792653], [37.716047, 55.794366], [37.716157, 55.796077], [37.716315, 55.797789], [37.7165, 55.7995], [37.716353, 55.801215], [37.716232, 55.80293], [37.716159, 55.804644], [37.71615, 55.806357], [37.716209, 55.808069], [37.716332, 55.80978], [37.716503, 55.81149], [37.7167, 55.8132], [37.713264, 55.813003], [37.709827, 55.812832], [37.706391, 55.812709], [37.702953, 55.81265], [37.699516, 55.812659], [37.696077, 55.812732], [37.692639, 55.812853], [37.6892, 55.813], [37.68589, 55.812778], [37.68258, 55.812582], [37.679269, 55.812434], [37.675957, 55.81235], [37.672644, 55.812334], [37.66933, 55.812382], [37.666015, 55.812478], [37.6627, 55.8126], [37.662835, 55.810921], [37.662943, 55.809243], [37.663003, 55.807566], [37.663, 55.80589], [37.662928, 55.804216], [37.662793, 55.802543], [37.66261, 55.800871], [37.6624, 55.7992], [37.662547, 55.797572], [37.662668, 55.795945], [37.662741, 55.794319], [37.66275, 55.792693], [37.662691, 55.791069], [37.662568, 55.789445], [37.662397, 55.787822], [37.6622, 55.7862]]}, {"name": "Басманный", "poly": [[37.6522, 55.7522], [37.656774, 55.752156], [37.661347, 55.752137], [37.66592, 55.752165], [37.670491, 55.75225], [37.675062, 55.752394], [37.679631, 55.752584], [37.6842, 55.7528], [37.688788, 55.753242], [37.693372, 55.75371], [37.697951, 55.754224], [37.702522, 55.754795], [37.707086, 55.755424], [37.711645, 55.756099], [37.7162, 55.7568], [37.716344, 55.758856], [37.716463, 55.760913], [37.716535, 55.762969], [37.71655, 55.765027], [37.716506, 55.767084], [37.716416, 55.769142], [37.7163, 55.7712], [37.716444, 55.773285], [37.716563, 55.77537], [37.716635, 55.777455], [37.71665, 55.779541], [37.716606, 55.781627], [37.716516, 55.783713], [37.7164, 55.7858], [37.7118, 55.78593], [37.7072, 55.786035], [37.7026, 55.786092], [37.698, 55.786092], [37.6934, 55.786035], [37.6888, 55.78593], [37.6842, 55.7858], [37.679699, 55.785902], [37.675199, 55.785977], [37.670698, 55.786007], [37.666198, 55.785978], [37.661699, 55.785892], [37.657199, 55.785759], [37.6527, 55.7856], [37.652527, 55.783231], [37.65238, 55.780861], [37.652279, 55.778491], [37.652236, 55.77612], [37.652251, 55.773747], [37.652313, 55.771374], [37.6524, 55.769], [37.652241, 55.766602], [37.652108, 55.764203], [37.652022, 55.761803], [37.651993, 55.759403], [37.652023, 55.757003], [37.652098, 55.754602], [37.6522, 55.7522]]}, {"name": "Таганский", "poly": [[37.6482, 55.7248], [37.653054, 55.725038], [37.657909, 55.725245], [37.662765, 55.725398], [37.667623, 55.725484], [37.672481, 55.725502], [37.67734, 55.725466], [37.6822, 55.7254], [37.687054, 55.725666], [37.691908, 55.725902], [37.696763, 55.726084], [37.701621, 55.726198], [37.706479, 55.726245], [37.711339, 55.726238], [37.7162, 55.7262], [37.716048, 55.7281], [37.715926, 55.73], [37.715859, 55.7319], [37.715859, 55.7338], [37.715926, 55.7357], [37.716048, 55.7376], [37.7162, 55.7395], [37.716048, 55.741314], [37.715926, 55.743129], [37.715859, 55.744943], [37.715859, 55.746757], [37.715926, 55.748571], [37.716048, 55.750386], [37.7162, 55.7522], [37.711342, 55.752077], [37.706484, 55.751984], [37.701627, 55.751944], [37.696769, 55.751973], [37.691913, 55.752069], [37.687056, 55.75222], [37.6822, 55.7524], [37.677415, 55.75222], [37.67263, 55.752069], [37.667845, 55.751973], [37.663059, 55.751944], [37.658273, 55.751984], [37.653487, 55.752077], [37.6487, 55.7522], [37.648809, 55.750197], [37.648888, 55.748194], [37.648913, 55.746193], [37.64887, 55.744193], [37.648759, 55.742194], [37.648595, 55.740197], [37.6484, 55.7382], [37.648523, 55.736283], [37.648616, 55.734367], [37.648655, 55.732452], [37.648627, 55.730538], [37.648531, 55.728624], [37.64838, 55.726712], [37.6482, 55.7248]]}, {"name": "Тверской", "poly": [[37.5852, 55.7582], [37.588058, 55.75812], [37.590916, 55.758062], [37.593774, 55.758042], [37.596631, 55.758071], [37.599488, 55.758147], [37.602344, 55.758263], [37.6052, 55.7584], [37.607988, 55.758349], [37.610775, 55.758319], [37.613562, 55.758328], [37.616348, 55.758385], [37.619133, 55.75849], [37.621917, 55.758634], [37.6247, 55.7588], [37.624837, 55.761142], [37.624953, 55.763483], [37.625029, 55.765826], [37.625058, 55.768168], [37.625038, 55.770512], [37.62498, 55.772856], [37.6249, 55.7752], [37.625051, 55.777569], [37.625181, 55.779939], [37.625272, 55.78231], [37.625315, 55.784681], [37.62531, 55.787054], [37.625266, 55.789427], [37.6252, 55.7918], [37.622341, 55.791851], [37.619482, 55.791881], [37.616624, 55.791872], [37.613767, 55.791815], [37.61091, 55.79171], [37.608055, 55.791566], [37.6052, 55.7914], [37.60237, 55.79148], [37.599541, 55.791538], [37.596712, 55.791558], [37.593883, 55.791529], [37.591055, 55.791453], [37.588227, 55.791337], [37.5854, 55.7912], [37.585277, 55.788829], [37.585176, 55.786458], [37.585113, 55.784087], [37.585099, 55.781716], [37.585133, 55.779344], [37.585206, 55.776972], [37.5853, 55.7746], [37.585177, 55.772258], [37.585076, 55.769915], [37.585013, 55.767573], [37.584999, 55.76523], [37.585033, 55.762887], [37.585106, 55.760544], [37.5852, 55.7582]]}, {"name": "Пресненский", "poly": [[37.5288, 55.7458], [37.532856, 55.74598], [37.536912, 55.746131], [37.540969, 55.746227], [37.545026, 55.746256], [37.549084, 55.746216], [37.553142, 55.746123], [37.5572, 55.746], [37.561198, 55.746209], [37.565196, 55.746388], [37.569195, 55.746513], [37.573195, 55.74657], [37.577196, 55.746559], [37.581198, 55.746495], [37.5852, 55.7464], [37.585048, 55.748657], [37.584926, 55.750914], [37.584859, 55.753171], [37.584859, 55.755429], [37.584926, 55.757686], [37.585048, 55.759943], [37.5852, 55.7622], [37.585048, 55.764429], [37.584926, 55.766657], [37.584859, 55.768886], [37.584859, 55.771114], [37.584926, 55.773343], [37.585048, 55.775571], [37.5852, 55.7778], [37.581202, 55.777591], [37.577204, 55.777412], [37.573205, 55.777287], [37.569205, 55.77723], [37.565204, 55.777241], [37.561202, 55.777305], [37.5572, 55.7774], [37.553201, 55.77722], [37.549202, 55.777069], [37.545202, 55.776973], [37.541202, 55.776944], [37.537202, 55.776984], [37.533201, 55.777077], [37.5292, 55.7772], [37.529323, 55.774912], [37.529416, 55.772625], [37.529455, 55.770339], [37.529427, 55.768053], [37.529331, 55.765768], [37.52918, 55.763484], [37.529, 55.7612], [37.529123, 55.758998], [37.529216, 55.756796], [37.529255, 55.754596], [37.529227, 55.752396], [37.529131, 55.750196], [37.52898, 55.747998], [37.5288, 55.7458]]}, {"name": "Хамовники", "poly": [[37.5522, 55.7148], [37.555773, 55.714677], [37.559345, 55.714584], [37.562917, 55.714545], [37.566488, 55.714573], [37.570059, 55.714669], [37.57363, 55.71482], [37.5772, 55.715], [37.580717, 55.71492], [37.584234, 55.714869], [37.58775, 55.714873], [37.591264, 55.714945], [37.594777, 55.715084], [37.598289, 55.715277], [37.6018, 55.7155], [37.60198, 55.717598], [37.602131, 55.719696], [37.602227, 55.721795], [37.602255, 55.723895], [37.602216, 55.725996], [37.602123, 55.728098], [37.602, 55.7302], [37.60218, 55.732312], [37.602331, 55.734425], [37.602427, 55.736538], [37.602455, 55.738653], [37.602416, 55.740768], [37.602323, 55.742884], [37.6022, 55.745], [37.598627, 55.745123], [37.595055, 55.745216], [37.591483, 55.745255], [37.587912, 55.745227], [37.584341, 55.745131], [37.58077, 55.74498], [37.5772, 55.7448], [37.573699, 55.744923], [37.570198, 55.745016], [37.566697, 55.745055], [37.563197, 55.745027], [37.559698, 55.744931], [37.556199, 55.74478], [37.5527, 55.7446], [37.552505, 55.74246], [37.552341, 55.74032], [37.55223, 55.738178], [37.552187, 55.736035], [37.552212, 55.733891], [37.552291, 55.731746], [37.5524, 55.7296], [37.55222, 55.727488], [37.552069, 55.725375], [37.551973, 55.723262], [37.551945, 55.721147], [37.551984, 55.719032], [37.552077, 55.716916], [37.5522, 55.7148]]}];
-const OSM_DIST_CACHE_KEY='sledopyt_osm_districts_v1';
-let osmDistrictSyncStarted=false;
-
-function extractRingsFromOSMMembers(members){
-  // Собираем непрерывные замкнутые кольца из сегментов границы OSM relation
-  const segs=[];
-  (members||[]).forEach(m=>{
-    if(m.role==='inner')return;
-    const geom=m.geometry||(Array.isArray(m.latlon)?m.latlon.map(p=>({lat:p.lat,lon:p.lon})):null);
-    if(!geom||geom.length<2)return;
-    segs.push(geom.map(pt=>[+(pt.lon).toFixed(6),+(pt.lat).toFixed(6)]));
-  });
-  if(!segs.length)return [];
-  const rings=[];
-  const used=new Array(segs.length).fill(false);
-  const samePt=(a,b)=>Math.abs(a[0]-b[0])<1e-6&&Math.abs(a[1]-b[1])<1e-6;
-  for(let i=0;i<segs.length;i++){
-    if(used[i])continue;
-    used[i]=true;
-    let chain=segs[i].slice();
-    let expanded=true;
-    while(expanded){
-      expanded=false;
-      const head=chain[0],tail=chain[chain.length-1];
-      for(let j=0;j<segs.length;j++){
-        if(used[j])continue;
-        const s=segs[j],sHead=s[0],sTail=s[s.length-1];
-        if(samePt(tail,sHead)){chain=chain.concat(s.slice(1));used[j]=true;expanded=true;break;}
-        if(samePt(tail,sTail)){chain=chain.concat(s.slice().reverse().slice(1));used[j]=true;expanded=true;break;}
-        if(samePt(head,sTail)){chain=s.slice(0,-1).concat(chain);used[j]=true;expanded=true;break;}
-        if(samePt(head,sHead)){chain=s.slice().reverse().slice(0,-1).concat(chain);used[j]=true;expanded=true;break;}
-      }
-    }
-    if(chain.length>=4){
-      if(!samePt(chain[0],chain[chain.length-1]))chain.push(chain[0].slice());
-      rings.push(chain);
-    }
-  }
-  return rings;
-}
-
-async function syncRealOSMDistrictBoundaries(){
-  if(osmDistrictSyncStarted||!/^https?:$/.test(location.protocol))return;
-  osmDistrictSyncStarted=true;
-  try{
-    const cached=localStorage.getItem(OSM_DIST_CACHE_KEY);
-    if(cached){
-      const parsed=JSON.parse(cached);
-      if(Array.isArray(parsed)&&parsed.length){
-        parsed.forEach(item=>{
-          if(item&&item.name&&Array.isArray(item.poly)&&item.poly.length>=4){
-            const idx=DISTRICTS.findIndex(d=>d.name===item.name);
-            if(idx>=0)DISTRICTS[idx].poly=item.poly;
-            else DISTRICTS.push({name:item.name,poly:item.poly});
-          }
-        });
-        updateDistrictLayer();
-      }
-    }
-  }catch(e){}
-
-  const q='[out:json][timeout:20];relation["boundary"="administrative"]["admin_level"="9"](55.70,37.50,55.86,37.87);out body geom;';
-  const endpoints=[
-    'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q),
-    'https://maps.mail.ru/osm/tools/overpass/api/interpreter?data='+encodeURIComponent(q),
-    'https://overpass.private.coffee/api/interpreter?data='+encodeURIComponent(q)
-  ];
-  for(const url of endpoints){
-    try{
-      const ctrl=new AbortController();
-      const t=setTimeout(()=>ctrl.abort(),12000);
-      const res=await fetch(url,{signal:ctrl.signal});
-      clearTimeout(t);
-      if(!res.ok)continue;
-      const json=await res.json();
-      if(!json||!Array.isArray(json.elements)||!json.elements.length)continue;
-      const updated=[];
-      json.elements.forEach(el=>{
-        const name=el.tags&&(el.tags['name:ru']||el.tags.name);
-        if(!name)return;
-        const cleanName=name.replace(/^муниципальный округ\s+/i,'').replace(/^район\s+/i,'').trim();
-        const rings=extractRingsFromOSMMembers(el.members);
-        if(!rings.length)return;
-        // Берём самое длинное внешнее кольцо границы района
-        rings.sort((a,b)=>b.length-a.length);
-        const bestPoly=rings[0];
-        const idx=DISTRICTS.findIndex(d=>d.name===cleanName);
-        if(idx>=0)DISTRICTS[idx].poly=bestPoly;
-        else DISTRICTS.push({name:cleanName,poly:bestPoly});
-        updated.push({name:cleanName,poly:bestPoly});
-      });
-      if(updated.length){
-        try{localStorage.setItem(OSM_DIST_CACHE_KEY,JSON.stringify(updated));}catch(e){}
-        updateDistrictLayer();
-        break;
-      }
-    }catch(e){}
-  }
-}
+/* Опорные центры районов Москвы: имя определяется по полигону границы + ближайшему центру внутри него */
+const DISTRICT_ANCHORS={
+'Тверской':[37.605,55.765],'Пресненский':[37.560,55.760],'Басманный':[37.670,55.770],'Таганский':[37.680,55.740],
+'Хамовники':[37.580,55.730],'Якиманка':[37.610,55.730],'Замоскворечье':[37.630,55.730],'Арбат':[37.590,55.750],
+'Красносельский':[37.660,55.780],'Мещанский':[37.630,55.780],
+'Аэропорт':[37.550,55.800],'Беговой':[37.550,55.780],'Бескудниковский':[37.560,55.870],'Войковский':[37.500,55.820],
+'Головинский':[37.510,55.840],'Восточное Дегунино':[37.560,55.880],'Западное Дегунино':[37.530,55.880],'Дмитровский':[37.540,55.890],
+'Коптево':[37.520,55.830],'Левобережный':[37.480,55.890],'Молжаниновский':[37.380,55.940],'Савёловский':[37.560,55.800],
+'Сокол':[37.510,55.800],'Тимирязевский':[37.550,55.820],'Ховрино':[37.490,55.870],'Хорошёвский':[37.520,55.780],
+'Алексеевский':[37.650,55.820],'Алтуфьевский':[37.580,55.880],'Бабушкинский':[37.660,55.860],'Бибирево':[37.600,55.890],
+'Бутырский':[37.580,55.810],'Лианозово':[37.570,55.900],'Лосиноостровский':[37.680,55.880],'Марфино':[37.590,55.840],
+'Марьина Роща':[37.620,55.800],'Останкинский':[37.630,55.830],'Отрадное':[37.620,55.860],'Ростокино':[37.660,55.840],
+'Свиблово':[37.650,55.850],'Северное Медведково':[37.660,55.890],'Южное Медведково':[37.660,55.870],'Ярославский':[37.690,55.860],
+'Сокольники':[37.690,55.800],'Богородское':[37.730,55.820],'Метрогородок':[37.770,55.830],'Преображенское':[37.730,55.800],
+'Вешняки':[37.820,55.730],'Восточное Измайлово':[37.830,55.800],'Восточный':[37.860,55.810],'Гольяново':[37.810,55.840],
+'Ивановское':[37.830,55.780],'Измайлово':[37.790,55.790],'Косино-Ухтомский':[37.870,55.710],'Новогиреево':[37.810,55.750],
+'Новокосино':[37.860,55.740],'Перово':[37.770,55.750],'Северное Измайлово':[37.810,55.820],'Соколиная Гора':[37.730,55.770],
+'Выхино-Жулебино':[37.820,55.690],'Капотня':[37.800,55.640],'Кузьминки':[37.780,55.700],'Лефортово':[37.700,55.760],
+'Люблино':[37.760,55.670],'Марьино':[37.740,55.650],'Некрасовка':[37.930,55.700],'Нижегородский':[37.730,55.730],
+'Печатники':[37.720,55.690],'Рязанский':[37.790,55.720],'Текстильщики':[37.740,55.710],'Южнопортовый':[37.680,55.710],
+'Бирюлёво Восточное':[37.660,55.600],'Бирюлёво Западное':[37.610,55.600],'Братеево':[37.760,55.630],'Даниловский':[37.630,55.710],
+'Донской':[37.610,55.710],'Зябликово':[37.740,55.620],'Москворечье-Сабурово':[37.660,55.640],'Нагатино-Садовники':[37.640,55.670],
+'Нагатинский Затон':[37.680,55.680],'Нагорный':[37.620,55.670],'Орехово-Борисово Северное':[37.700,55.620],'Орехово-Борисово Южное':[37.720,55.600],
+'Царицыно':[37.660,55.620],'Чертаново Северное':[37.610,55.640],'Чертаново Центральное':[37.610,55.620],'Чертаново Южное':[37.610,55.600],
+'Академический':[37.530,55.690],'Гагаринский':[37.560,55.700],'Зюзино':[37.570,55.650],'Коньково':[37.520,55.640],
+'Котловка':[37.600,55.680],'Ломоносовский':[37.520,55.710],'Обручевский':[37.520,55.660],'Северное Бутово':[37.560,55.570],
+'Тёплый Стан':[37.490,55.620],'Черёмушки':[37.560,55.670],'Южное Бутово':[37.530,55.550],'Ясенево':[37.530,55.600],
+'Дорогомилово':[37.530,55.740],'Крылатское':[37.420,55.760],'Кунцево':[37.400,55.740],'Можайский':[37.420,55.720],
+'Ново-Переделкино':[37.350,55.640],'Очаково-Матвеевское':[37.450,55.690],'Проспект Вернадского':[37.490,55.680],'Раменки':[37.500,55.720],
+'Солнцево':[37.400,55.650],'Строгино':[37.400,55.800],'Тропарёво-Никулино':[37.470,55.660],'Филёвский Парк':[37.480,55.750],
+'Фили-Давыдково':[37.450,55.730],'Куркино':[37.390,55.900],'Митино':[37.360,55.840],'Покровское-Стрешнево':[37.440,55.820],
+'Северное Тушино':[37.430,55.860],'Хорошёво-Мнёвники':[37.470,55.780],'Щукино':[37.460,55.800],'Южное Тушино':[37.430,55.840]
+};
+const DISTRICT_LABEL_GEO={type:'FeatureCollection',features:Object.keys(DISTRICT_ANCHORS).map(n=>({type:'Feature',properties:{name:n},geometry:{type:'Point',coordinates:DISTRICT_ANCHORS[n]}}))};
 
 function pointInPoly(lng,lat,ring){
   let inside=false;
@@ -867,20 +923,34 @@ function pointInPoly(lng,lat,ring){
   return inside;
 }
 function detectDistrict(lat,lng){
-  for(const d of DISTRICTS){
-    if(pointInPoly(lng,lat,d.poly))return d.name;
+  let ring=null;
+  for(const f of DISTRICT_GEO.features){
+    const r=f.geometry.coordinates[0];
+    if(pointInPoly(lng,lat,r)){ring=r;break;}
   }
-  return 'Москва';
-}
-function makeDualOffsetRing(ring,offsetLng,offsetLat){
-  return ring.map(pt=>[+(pt[0]+offsetLng).toFixed(6),+(pt[1]+offsetLat).toFixed(6)]);
+  const kx=Math.cos(lat*Math.PI/180);
+  let best=null,bd=Infinity;
+  for(const name in DISTRICT_ANCHORS){
+    const a=DISTRICT_ANCHORS[name];
+    if(ring&&!pointInPoly(a[0],a[1],ring))continue;
+    const dx=(a[0]-lng)*kx,dy=a[1]-lat,d=dx*dx+dy*dy;
+    if(d<bd){bd=d;best=name;}
+  }
+  if(best)return best;
+  for(const name in DISTRICT_ANCHORS){
+    const a=DISTRICT_ANCHORS[name];
+    const dx=(a[0]-lng)*kx,dy=a[1]-lat,d=dx*dx+dy*dy;
+    if(d<bd){bd=d;best=name;}
+  }
+  return best||'Москва';
 }
 let currentDistrictName='Измайлово';
+let districtReady=false;
 function updateDistrictLayer(){
-  syncRealOSMDistrictBoundaries();
-  const probeLat=(gpsOn&&!testMode)?player.lat:(map?map.getCenter().lat:player.lat);
-  const probeLng=(gpsOn&&!testMode)?player.lng:(map?map.getCenter().lng:player.lng);
+  /* Район всегда определяется по фактическому положению игрока (GPS / тест-маркер), а не по камере */
+  const probeLat=player.lat,probeLng=player.lng;
   const dName=detectDistrict(probeLat,probeLng);
+  const crossed=districtReady&&dName!==currentDistrictName;
   currentDistrictName=dName;
   const dn=$('districtName');if(dn)dn.textContent=dName;
   const dp=$('districtProg');
@@ -890,31 +960,46 @@ function updateDistrictLayer(){
   }
   const hl=$('hudLvlNum');if(hl)hl.textContent=String(lvl()+1);
   const hx=$('hudXpTxt');if(hx)hx.textContent=S.xp+' XP';
-  if(!map||!styleReady)return;
-  const active=DISTRICTS.find(d=>d.name===dName)||DISTRICTS[0];
-  const outerRing=makeDualOffsetRing(active.poly,0.00018,0.00010);
-  const innerRing=makeDualOffsetRing(active.poly,-0.00014,-0.00008);
-  const fc={
-    type:'FeatureCollection',
-    features:[
-      {type:'Feature',properties:{name:active.name,kind:'outer'},geometry:{type:'LineString',coordinates:outerRing}},
-      {type:'Feature',properties:{name:active.name,kind:'inner'},geometry:{type:'LineString',coordinates:innerRing}}
-    ]
-  };
-  if(map.getSource('district-focus')){
-    map.getSource('district-focus').setData(fc);
-  }else{
-    map.addSource('district-focus',{type:'geojson',data:fc});
-    map.addLayer({id:'district-focus-halo',type:'line',source:'district-focus',
-      filter:['==',['get','kind'],'outer'],
-      paint:{'line-color':'#2f7bff','line-width':8,'line-opacity':.24,'line-blur':3}});
-    map.addLayer({id:'district-focus-outer',type:'line',source:'district-focus',
-      filter:['==',['get','kind'],'outer'],
-      paint:{'line-color':'#3fc1ff','line-width':2.2,'line-opacity':.85}});
-    map.addLayer({id:'district-focus-inner',type:'line',source:'district-focus',
-      filter:['==',['get','kind'],'inner'],
-      paint:{'line-color':'#9be7ff','line-width':1.5,'line-opacity':.98}});
+  if(crossed){
+    const bn=$('districtBanner');
+    if(bn){bn.classList.remove('flash');void bn.offsetWidth;bn.classList.add('flash');}
+    toast('','🧭','Новый район',dName);
+    SND.tick();vib(25);
   }
+  districtReady=true;
+  if(!map||!styleReady)return;
+  if(!map.getSource('districts-real')){
+    map.addSource('districts-real',{type:'geojson',data:DISTRICT_GEO});
+    map.addLayer({id:'districts-real-line',type:'line',source:'districts-real',
+      layout:{'line-join':'round','line-cap':'round'},
+      paint:{'line-color':S.st.night?'#3fc1ff':'#1f5fe0','line-opacity':S.st.night?.3:.45,
+        'line-width':['interpolate',['linear'],['zoom'],10,.6,13,1.1,16,1.8]}});
+  }
+  if(!map.getSource('district-labels')){
+    map.addSource('district-labels',{type:'geojson',data:DISTRICT_LABEL_GEO});
+    const L={
+      'text-field':['get','name'],
+      'text-font':['Noto Sans Regular'],
+      'text-size':['interpolate',['linear'],['zoom'],10,9,12,10.5,14,12,16,13],
+      'text-letter-spacing':.14,
+      'text-transform':'uppercase',
+      'text-max-width':9,
+      'text-padding':4,
+      'text-anchor':'center',
+      'text-justify':'center'
+    };
+    map.addLayer({id:'district-labels-base',type:'symbol',source:'district-labels',minzoom:9,
+      layout:Object.assign({},L,{'text-allow-overlap':false,'text-ignore-placement':false}),
+      paint:{'text-color':S.st.night?'#8ea6dd':'#5a6187',
+        'text-opacity':labelOpacityExpr(),
+        'text-halo-color':S.st.night?'#071426':'#f4efe2','text-halo-width':1.4,'text-halo-blur':.4}});
+    map.addLayer({id:'district-label-active',type:'symbol',source:'district-labels',minzoom:9,
+      layout:Object.assign({},L,{'text-allow-overlap':true,'text-ignore-placement':true}),
+      paint:{'text-color':S.st.night?'#3fc1ff':'#1f5fe0',
+        'text-opacity':['interpolate',['linear'],['zoom'],10,.9,15,.95,16.5,.3],
+        'text-halo-color':S.st.night?'#071426':'#f4efe2','text-halo-width':1.6,'text-halo-blur':.3}});
+  }
+  if(map.getLayer('district-label-active'))map.setFilter('district-label-active',['==',['get','name'],dName]);
 }
 
 /* ============ ОВЕРЛЕИ ============ */
@@ -1226,7 +1311,6 @@ $('detailBack').onclick=()=>{SND.click();closeOverlays();};
   h.addEventListener('pointerup',()=>{od=null;});})();
 body.addEventListener('click',e=>{const it=e.target.closest('.item');if(it)openDetail(it.dataset.id);});
 
-
 /* ============ НАПРАВЛЕНИЕ ВЗГЛЯДА ============ */
 let playerHeading=null,lastHeadingDeg=null;
 let smoothHeading=null;
@@ -1234,13 +1318,11 @@ function setPlayerHeading(deg){
   if(typeof deg!=='number'||!isFinite(deg))return;
   const norm=((deg%360)+360)%360;
   playerHeading=norm;
-  if(smoothHeading===null){
-    smoothHeading=norm;
-  }else{
+  if(smoothHeading===null){smoothHeading=norm;}
+  else{
     let rawDiff=norm-smoothHeading;
     while(rawDiff>180)rawDiff-=360;
     while(rawDiff<-180)rawDiff+=360;
-    // Мёртвая зона 4.5 град., чтобы конус не дёргался, когда телефон лежит на столе
     if(Math.abs(rawDiff)<4.5)return;
     const alpha=Math.abs(rawDiff)>18?0.42:0.18;
     smoothHeading=((smoothHeading+rawDiff*alpha)%360+360)%360;
@@ -1257,17 +1339,9 @@ function setPlayerHeading(deg){
 }
 function initHeadingSensor(){
   const onOrient=e=>{
-    if(typeof e.webkitCompassHeading==='number'&&isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0){
-      setPlayerHeading(e.webkitCompassHeading);
-      return;
-    }
-    if(e.absolute&&typeof e.alpha==='number'&&isFinite(e.alpha)){
-      setPlayerHeading(360-e.alpha);
-      return;
-    }
-    if(typeof e.alpha==='number'&&isFinite(e.alpha)){
-      setPlayerHeading(360-e.alpha);
-    }
+    if(typeof e.webkitCompassHeading==='number'&&isFinite(e.webkitCompassHeading)&&e.webkitCompassHeading>=0){setPlayerHeading(e.webkitCompassHeading);return;}
+    if(e.absolute&&typeof e.alpha==='number'&&isFinite(e.alpha)){setPlayerHeading(360-e.alpha);return;}
+    if(typeof e.alpha==='number'&&isFinite(e.alpha)){setPlayerHeading(360-e.alpha);}
   };
   const attach=()=>{
     window.addEventListener('deviceorientationabsolute',onOrient,true);
@@ -1279,9 +1353,7 @@ function initHeadingSensor(){
       document.removeEventListener('pointerdown',reqOnce);
       DeviceOrientationEvent.requestPermission().then(st=>{if(st==='granted')attach();}).catch(()=>{});
     });
-  }else{
-    attach();
-  }
+  }else{attach();}
 }
 
 /* ============ GPS ============ */
@@ -1323,7 +1395,7 @@ $('ringBtn').addEventListener('click',e=>{
 function setTest(on){
   testMode=on;$('testTgl').setAttribute('aria-pressed',on);$('testStrip').classList.toggle('show',on);
   $('gpsStatus').textContent=on?'тест-режим':(gpsOn?'активен':'выключен');
-  toast(on?'gold':'sense',on?'🧪':'🕸',on?'Тестовый режим':'Тест выключен',on?'Тап по карте — телепорт.':'Снова слушаем GPS.');
+  toast(on?'gold':'sense',on?'🧪':'',on?'Тестовый режим':'Тест выключен',on?'Тап по карте — телепорт.':'Снова слушаем GPS.');
   if(on){SND.badge();vib(20);}
 }
 $('testTgl').onclick=()=>setTest(!testMode);
@@ -1412,7 +1484,7 @@ function boot(){
     if(testMode){setPlayer(e.lngLat.lat,e.lngLat.lng,0);SND.click();return;}
     if(SH.pos!=='peek')apply('peek',true);
   });
-  map.on('zoom',syncTilt);map.on('pitch',syncTilt);map.on('rotate',syncTilt);map.on('moveend',()=>{scheduleViewportBuildings();updateDistrictLayer();});
+  map.on('zoom',syncTilt);map.on('pitch',syncTilt);map.on('rotate',syncTilt);map.on('moveend',()=>{scheduleViewportBuildings();});
   map.on('idle',()=>{$('loadChip').classList.remove('show');});
   map.on('load',async()=>{
     const pel=document.createElement('div');pel.className='player-wrap';
