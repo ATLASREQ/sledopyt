@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Следопыт">
-<link rel="manifest" href="manifest.webmanifest">
+<script>if(/^https?:$/.test(location.protocol)){const m=document.createElement('link');m.rel='manifest';m.href='manifest.webmanifest';document.head.appendChild(m);}</script>
 <link rel="icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1079,7 +1079,7 @@ function renderJournal(){
   $('stXP').textContent=S.xp;$('stWalk').textContent=fmtD(S.walk);
   $('stLvlName').textContent=LVLS[i].n+(LVLS[i+1]?' · до следующего '+(LVLS[i+1].x-S.xp)+' XP':' · максимум');
   $('tabJN').textContent=ids.length;
-  $('badgesRow').innerHTML=BADGES.map(b=>'<span class="badge'+(S.badges.indexOf(b.id)<0?' lock':'')+'" title="'+esc(b.n+' — '+b.d)+'">'+b.i+'</span>').join('');
+  const br=$('badgesRow');if(br)br.innerHTML=BADGES.map(b=>'<span class="badge'+(S.badges.indexOf(b.id)<0?' lock':'')+'" title="'+esc(b.n+' — '+b.d)+'">'+b.i+'</span>').join('');
   const list=ids.map(byId).sort((x,y)=>S.found[y.id]-S.found[x.id]);
   $('jList').innerHTML=list.length?list.map(p=>'<button class="item" data-id="'+p.id+'">'+
     '<span class="thumb">'+art(p,true)+'</span><span class="imain"><span class="iname">'+esc(p.n)+'</span>'+
@@ -1351,7 +1351,7 @@ $('resetBtn').onclick=e=>{
     buildMarkers();renderJournal();sense();updateHUD();save();},6500);
 };
 
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 (function icon(){try{
   const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');
   x.fillStyle='#050a14';x.fillRect(0,0,180,180);
@@ -1411,7 +1411,7 @@ function boot(){
   setTimeout(()=>{if(!gpsOn&&!testMode)gpsStart();},350);
   if(!S.seen){S.seen=true;save();}
 }
-boot();
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot);}else{boot();}
 })();
 </script>
 </body>
