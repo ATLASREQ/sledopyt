@@ -1,6 +1,7 @@
-const CACHE = 'sledopyt-v6';
+const CACHE = 'sledopyt-v7';
 const TILES = 'sledopyt-tiles-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg',
+  './data/index.json', './data/poi/izmailovo.json',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'];
 
@@ -39,6 +40,16 @@ self.addEventListener('fetch', e => {
         return res;
       } catch (err) { return hit || Response.error(); }
     }));
+    return;
+  }
+
+  /* Данные точек: сначала сеть (чтобы новые точки появлялись сразу), офлайн — последняя копия из кэша */
+  const u = new URL(req.url);
+  if (u.origin === location.origin && u.pathname.includes('/data/')) {
+    e.respondWith(fetch(req).then(r => {
+      if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+      return r;
+    }).catch(() => caches.match(req).then(hit => hit || Response.error())));
     return;
   }
 
