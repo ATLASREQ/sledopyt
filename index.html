@@ -82,6 +82,12 @@ html[data-tilt="1"] #sky{opacity:1}
 .sp-lvl b{font-family:var(--fd);font-size:13px;color:#fff;letter-spacing:.04em}
 .sp-lvl span{color:var(--cyan);font-weight:700}
 
+
+.dlab{font-size:var(--dfs,10px);pointer-events:none;font-family:var(--fd);text-transform:uppercase;letter-spacing:.16em;white-space:nowrap;
+  color:#8ea6dd;opacity:.78;text-shadow:0 0 3px #050a14,0 0 7px #050a14,0 0 12px #050a14;z-index:1;transition:opacity .25s,color .25s}
+.dlab.act{color:#7fdcff;opacity:1;font-weight:700;text-shadow:0 0 3px #050a14,0 0 8px #050a14,0 0 14px rgba(63,193,255,.7)}
+html[data-theme="day"] .dlab{color:#5a6187;text-shadow:0 0 3px #f4efe2,0 0 7px #f4efe2,0 0 12px #f4efe2}
+html[data-theme="day"] .dlab.act{color:#1f5fe0;text-shadow:0 0 3px #f4efe2,0 0 8px #f4efe2,0 0 14px rgba(31,95,224,.4)}
 #districtBanner{margin:8px 10px 0;align-self:flex-start;pointer-events:auto;
   display:flex;align-items:center;gap:10px;padding:7px 12px 7px 10px;
   background:rgba(8,22,40,.9);border-left:3px solid var(--cyan);border-top:1px solid rgba(63,193,255,.35);
@@ -578,7 +584,8 @@ function labelOpacityExpr(){
     :['interpolate',['linear'],['zoom'],10,.62,13,.74,15,.62,16.5,.2];
 }
 function applyBasePaint(){
-  if(!map||!styleReady)return;const P=pal();
+  if(!map||!styleReady)return;
+  try{drawGlow();}catch(e){}const P=pal();
   try{
     map.setPaintProperty('bg','background-color',P.bg);
     map.setPaintProperty('base','raster-opacity',P.op);
@@ -586,6 +593,8 @@ function applyBasePaint(){
     if(map.getLayer('bld-x'))map.setPaintProperty('bld-x','fill-extrusion-color',P.bld);
     if(map.getLayer('bld-f')){map.setPaintProperty('bld-f','fill-color',P.bld);map.setPaintProperty('bld-f','fill-outline-color','transparent');}
     if(map.getLayer('districts-real-line')){map.setPaintProperty('districts-real-line','line-color',S.st.night?'#3fc1ff':'#1f5fe0');map.setPaintProperty('districts-real-line','line-opacity',S.st.night?.3:.45);}
+    for(let i=0;i<5;i++){if(map.getLayer('district-active-g'+i))map.setPaintProperty('district-active-g'+i,'line-color',S.st.night?'#3fc1ff':'#1f5fe0');}
+    if(map.getLayer('district-active-line'))map.setPaintProperty('district-active-line','line-color',S.st.night?'#7fdcff':'#1f5fe0');
     if(map.getLayer('district-labels-base')){
       map.setPaintProperty('district-labels-base','text-color',S.st.night?'#8ea6dd':'#5a6187');
       map.setPaintProperty('district-labels-base','text-halo-color',S.st.night?'#071426':'#f4efe2');
@@ -876,7 +885,15 @@ const DISTRICT_POLYS=[
 'smhsIga{dFgCxk@vInh@~@bf@{AzTwEzN~@fKgb@rk@sC{Sm]_e@{Sgm@QuTkEmf@]it@kU}Gw^sfA|FiYaVs\\}CVq@gfB|Len@fZs\\t_@xcA`Sb`@uOj^vIvRtV|RhNzAlKnP|AxMs@~k@hBzInFnD`YsOvOxN_N~YnA~J}FpF'
 ];
 function decodeDistrictPoly(s){const c=[];let i=0,la=0,lo=0;while(i<s.length){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32);la+=(r&1)?~(r>>1):(r>>1);sh=0;r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5;}while(b>=32);lo+=(r&1)?~(r>>1):(r>>1);c.push([lo/1e5,la/1e5]);}return c;}
-const DISTRICT_GEO={type:'FeatureCollection',features:DISTRICT_POLYS.map(s=>({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[decodeDistrictPoly(s)]}}))};
+const DISTRICT_NAMES=["Кунцево", "Крылатское", "Мещанский", "Сокольники", "Хорошёво-Мнёвники", "Щукино", "Строгино", "Кузьминки", "Донской", "Левобережный", "Ховрино", "Западное Дегунино", "Тимирязевский", "Коптево", "Дмитровский", "Северное Тушино", "Сокол", "Савёловский", "Отрадное", "Восточное Дегунино", "Головинский", "Беговой", "Хорошёвский", "Войковский", "Аэропорт", "Южное Тушино", "Покровское-Стрешнево", "Бескудниковский", "Алтуфьевский", "Лианозово", "Бибирево", "Северное Медведково", "Южное Медведково", "Фили-Давыдково", "Филёвский Парк", "Дорогомилово", "Раменки", "Ярославский", "Ростокино", "Текстильщики", "Люблино", "Капотня", "Марьино", "Печатники", "Нагатинский Затон", "Москворечье-Сабурово", "Орехово-Борисово Северное", "Орехово-Борисово Южное", "Зябликово", "Братеево", "Нагатино-Садовники", "Нагорный", "Чертаново Северное", "Выхино-Жулебино", "Вешняки", "Бирюлёво Восточное", "Царицыно", "Бирюлёво Западное", "Чертаново Южное", "Чертаново Центральное", "Ясенево", "Тёплый Стан", "Коньково", "Алексеевский", "Свиблово", "Останкинский", "Марфино", "Марьина Роща", "Бутырский", "Лосиноостровский", "Бабушкинский", "Рязанский", "Восточный", "Восточное Измайлово", "Замоскворечье", "Хамовники", "Красносельский", "Можайский", "Арбат", "Тверской", "Пресненский", "Таганский", "Якиманка", "Нижегородский", "Лефортово", "Южнопортовый", "Даниловский", "Академический", "Черёмушки", "Гагаринский", "Ломоносовский", "Котловка", "Зюзино", "Обручевский", "Проспект Вернадского", "Тропарёво-Никулино", "Очаково-Матвеевское", "Новогиреево", "Перово", "Соколиная Гора", "Преображенское", "Богородское", "Метрогородок", "Северное Измайлово", "Измайлово", "Ивановское", "Басманный"];
+/* кольца всегда по часовой стрелке и замкнуты: нужно, чтобы внутреннее свечение шло внутрь района */
+function orientCW(r){
+  r=r.slice();const f=r[0],l=r[r.length-1];if(f[0]!==l[0]||f[1]!==l[1])r.push([f[0],f[1]]);
+  let a=0;for(let i=0;i<r.length-1;i++)a+=(r[i+1][0]-r[i][0])*(r[i+1][1]+r[i][1]);
+  return a>0?r:r.reverse();
+}
+const DISTRICT_BASE=DISTRICT_POLYS.map((s,i)=>({type:'Feature',properties:{name:DISTRICT_NAMES[i]||'',rid:'b'+i},geometry:{type:'Polygon',coordinates:[orientCW(decodeDistrictPoly(s))]}}));
+const DISTRICT_GEO={type:'FeatureCollection',features:DISTRICT_BASE.slice()};
 
 /* Опорные центры районов Москвы: имя определяется по полигону границы + ближайшему центру внутри него */
 const DISTRICT_ANCHORS={
@@ -911,7 +928,25 @@ const DISTRICT_ANCHORS={
 'Фили-Давыдково':[37.450,55.730],'Куркино':[37.390,55.900],'Митино':[37.360,55.840],'Покровское-Стрешнево':[37.440,55.820],
 'Северное Тушино':[37.430,55.860],'Хорошёво-Мнёвники':[37.470,55.780],'Щукино':[37.460,55.800],'Южное Тушино':[37.430,55.840]
 };
-const DISTRICT_LABEL_GEO={type:'FeatureCollection',features:Object.keys(DISTRICT_ANCHORS).map(n=>({type:'Feature',properties:{name:n},geometry:{type:'Point',coordinates:DISTRICT_ANCHORS[n]}}))};
+/* Точка для подписи: «полюс недоступности» — самая глубокая внутренняя точка полигона (подпись не вылезает за границы) */
+function polyLabelPoint(ring){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  ring.forEach(p=>{x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);});
+  const kx=Math.cos(((y0+y1)/2)*Math.PI/180);
+  const dSeg=(px,py,a,b)=>{let ax=a[0],ay=a[1],dx=(b[0]-ax)*kx,dy=b[1]-ay,t=0;const ex=(px-ax)*kx,ey=py-ay;
+    const l=dx*dx+dy*dy;if(l>0){t=Math.max(0,Math.min(1,(ex*dx+ey*dy)/l));}
+    const qx=ex-dx*t,qy=ey-dy*t;return qx*qx+qy*qy;};
+  const dist=(px,py)=>{let m=1e9;for(let i=0,j=ring.length-1;i<ring.length;j=i++)m=Math.min(m,dSeg(px,py,ring[j],ring[i]));
+    m=Math.sqrt(m);return pointInPoly(px,py,ring)?m:-m;};
+  let best=null,bd=-1e9,step=Math.max(x1-x0,y1-y0)/12;
+  for(let it=0;it<4;it++){
+    const cx0=best?best[0]-step*6:x0,cx1=best?best[0]+step*6:x1,cy0=best?best[1]-step*6:y0,cy1=best?best[1]+step*6:y1;
+    for(let x=cx0;x<=cx1;x+=step)for(let y=cy0;y<=cy1;y+=step){const d=dist(x,y);if(d>bd){bd=d;best=[x,y];}}
+    step/=3.2;
+  }
+  return best;
+}
+
 
 function pointInPoly(lng,lat,ring){
   let inside=false;
@@ -922,11 +957,247 @@ function pointInPoly(lng,lat,ring){
   }
   return inside;
 }
+
+/* ============ НАСТОЯЩИЕ ГРАНИЦЫ РАЙОНОВ (OpenStreetMap, кэшируются на устройстве) ============ */
+const DIST_KEY='sledopyt_dist_v1';
+const remoteD=new Map(),remoteBoxes=[];
+let distBusy=false,distLastC=null;
+function simplifyDP(pts,tol){
+  if(pts.length<5)return pts;
+  const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
+  while(st.length){
+    const ab=st.pop(),a=ab[0],b=ab[1],A=pts[a],B=pts[b],dx=B[0]-A[0],dy=B[1]-A[1],l=dx*dx+dy*dy;let md=0,mi=-1;
+    for(let i=a+1;i<b;i++){const P=pts[i];let d;
+      if(l===0)d=Math.hypot(P[0]-A[0],P[1]-A[1]);
+      else{const u=Math.max(0,Math.min(1,((P[0]-A[0])*dx+(P[1]-A[1])*dy)/l));d=Math.hypot(P[0]-A[0]-u*dx,P[1]-A[1]-u*dy);}
+      if(d>md){md=d;mi=i;}}
+    if(md>tol&&mi>0){keep[mi]=1;st.push([a,mi],[mi,b]);}
+  }
+  return pts.filter((_,i)=>keep[i]);
+}
+function stitchRings(ways){
+  const rings=[],segs=ways.filter(w=>w.length>1).map(w=>w.slice());
+  const key=p=>p[0].toFixed(7)+','+p[1].toFixed(7);
+  while(segs.length){
+    let cur=segs.shift(),guard=0;
+    while(key(cur[0])!==key(cur[cur.length-1])&&segs.length&&guard++<5000){
+      const end=key(cur[cur.length-1]);let found=-1,rev=false;
+      for(let i=0;i<segs.length;i++){const s=segs[i];
+        if(key(s[0])===end){found=i;break;}
+        if(key(s[s.length-1])===end){found=i;rev=true;break;}}
+      if(found<0)break;
+      let s=segs.splice(found,1)[0];if(rev)s=s.slice().reverse();
+      cur=cur.concat(s.slice(1));
+    }
+    if(cur.length>3&&key(cur[0])===key(cur[cur.length-1]))rings.push(cur);
+  }
+  return rings;
+}
+function cleanDName(n){
+  n=String(n).replace(/^(район|муниципальный округ|внутригородская территория|поселение|городской округ)\s+/i,'')
+    .replace(/\s+(район|муниципальный округ)$/i,'').trim();
+  return n.charAt(0).toUpperCase()+n.slice(1);
+}
+function districtsFromOverpass(j){
+  const out=[];
+  (j.elements||[]).forEach(el=>{
+    if(el.type!=='relation'||!el.tags||!el.tags.name)return;
+    const ways=(el.members||[]).filter(m=>m.type==='way'&&m.role==='outer'&&m.geometry)
+      .map(m=>m.geometry.map(g=>[+g.lon.toFixed(6),+g.lat.toFixed(6)]));
+    const name=cleanDName(el.tags.name);
+    stitchRings(ways).forEach((r,i)=>{
+      const s=simplifyDP(r,0.00005);if(s.length<5)return;
+      out.push({type:'Feature',properties:{name:name,rid:'r'+el.id+'_'+i},geometry:{type:'Polygon',coordinates:[orientCW(s)]}});
+    });
+  });
+  return out;
+}
+function bboxOfRing(r){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of r){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}return [x0,y0,x1,y1];}
+function rebuildDistrictGeo(){
+  const feats=Array.from(remoteD.values());
+  const keep=DISTRICT_BASE.filter(f=>{const b=bboxOfRing(f.geometry.coordinates[0]),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
+    return !remoteBoxes.some(bx=>cx>=bx.w&&cx<=bx.e&&cy>=bx.s&&cy<=bx.n);});
+  DISTRICT_GEO.features=feats.concat(keep);
+  if(map&&styleReady&&map.getSource('districts-real'))map.getSource('districts-real').setData(DISTRICT_GEO);
+  _dlCache=new WeakMap();
+  updateDistrictLayer();
+}
+function applyRemoteDistricts(feats,box){
+  feats.forEach(f=>remoteD.set(f.properties.rid,f));
+  remoteBoxes.push(box);
+  rebuildDistrictGeo();
+}
+function loadDistrictCache(){
+  try{
+    const raw=localStorage.getItem(DIST_KEY);if(!raw)return;
+    const d=JSON.parse(raw);if(!d||!d.feats||!d.boxes)return;
+    d.feats.forEach(f=>remoteD.set(f.properties.rid,f));d.boxes.forEach(b=>remoteBoxes.push(b));
+    distLastC=d.last||null;
+    DISTRICT_GEO.features=Array.from(remoteD.values()).concat(DISTRICT_BASE.filter(f=>{
+      const b=bboxOfRing(f.geometry.coordinates[0]),cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
+      return !remoteBoxes.some(bx=>cx>=bx.w&&cx<=bx.e&&cy>=bx.s&&cy<=bx.n);}));
+  }catch(e){}
+}
+function saveDistrictCache(){
+  try{localStorage.setItem(DIST_KEY,JSON.stringify({feats:Array.from(remoteD.values()),boxes:remoteBoxes,last:distLastC}));}catch(e){}
+}
+async function maybeLoadDistricts(){
+  if(distBusy)return;
+  const lat=player.lat,lng=player.lng;
+  if(remoteBoxes.some(b=>lng>b.w+.03&&lng<b.e-.03&&lat>b.s+.02&&lat<b.n-.02))return;
+  distBusy=true;
+  const box={s:+(lat-.07).toFixed(4),n:+(lat+.07).toFixed(4),w:+(lng-.12).toFixed(4),e:+(lng+.12).toFixed(4)};
+  const q='[out:json][timeout:40];rel["boundary"="administrative"]["admin_level"="8"]('+box.s+','+box.w+','+box.n+','+box.e+');out geom;';
+  try{
+    const ops=SRC.filter(s=>s.k==='op').map(async s=>{
+      const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),30000);
+      try{const r=await fetch(s.u+encodeURIComponent(q),{signal:ctrl.signal});if(!r.ok)throw new Error('http');
+        const f=districtsFromOverpass(await r.json());if(f.length<3)throw new Error('empty');return f;}
+      finally{clearTimeout(tm);}
+    });
+    const feats=await Promise.any(ops);
+    distLastC=[lng,lat];
+    applyRemoteDistricts(feats,box);saveDistrictCache();
+  }catch(e){/* остаются запасные границы */}
+  distBusy=false;
+}
+
+/* ============ ПОДПИСИ РАЙОНОВ (HTML-метки: не зависят от шрифтов карты) ============ */
+const dLab=new Map();let dLabMap=null,_dlCache=new WeakMap();
+function ringArea(r){let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1];}return Math.abs(a/2);}
+const labFs=z=>clamp(8.5+(z-11)*1.2,8.5,15);
+function syncLabFont(){if(map)map.getContainer().style.setProperty('--dfs',labFs(map.getZoom()).toFixed(2)+'px');}
+function getLab(key,name,pt){
+  let o=dLab.get(key);
+  if(!o){const el=document.createElement('div');el.className='dlab';el.textContent=name;el.style.display='none';
+    const mk=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(pt).addTo(map);
+    o={el:el,mk:mk,name:name,shown:false,act:false};dLab.set(key,o);}
+  return o;
+}
+/* Подписи ПРИБИТЫ к «середине» района (самая глубокая внутренняя точка). Позиция не зависит от камеры;
+   пересчитывается только видимость (при смене зума и смене активного района). */
+function layoutLabels(){
+  if(!map||!styleReady)return;
+  if(dLabMap!==map){dLab.forEach(o=>o.mk.remove());dLab.clear();dLabMap=map;
+    map.on('zoomend',layoutLabels);map.on('zoom',syncLabFont);}
+  syncLabFont();
+  const z=map.getZoom(),scale=512*Math.pow(2,z),fs=labFs(z);
+  const byName=new Map();
+  DISTRICT_GEO.features.forEach(f=>{
+    const n=f.properties.name;if(!n)return;
+    let c=_dlCache.get(f);
+    if(!c){const ring=f.geometry.coordinates[0];c={ar:ringArea(ring),pt:polyLabelPoint(ring)};_dlCache.set(f,c);}
+    const prev=byName.get(n);
+    if(!prev||c.ar>prev.w)byName.set(n,{key:f.properties.rid,name:n,pt:c.pt,w:c.ar});
+  });
+  Object.keys(DISTRICT_ANCHORS).forEach(n=>{if(!byName.has(n))byName.set(n,{key:'a_'+n,name:n,pt:DISTRICT_ANCHORS[n],w:0});});
+  const cand=Array.from(byName.values()).sort((a,b)=>((b.name===currentDistrictName)-(a.name===currentDistrictName))||(b.w-a.w));
+  const boxes=[],present=new Set();
+  cand.forEach(c=>{
+    present.add(c.key);
+    const act=c.name===currentDistrictName;
+    let show=false;
+    if(z>=10&&(act||z>=11.3)){
+      const m=maplibregl.MercatorCoordinate.fromLngLat({lng:c.pt[0],lat:c.pt[1]}),x=m.x*scale,y=m.y*scale;
+      const w=c.name.length*fs*.86+10,h=fs*1.7,bx=[x-w/2,y-h/2,x+w/2,y+h/2];
+      if(act||!boxes.some(b=>bx[0]<b[2]&&bx[2]>b[0]&&bx[1]<b[3]&&bx[3]>b[1])){boxes.push(bx);show=true;}
+    }
+    let o=dLab.get(c.key);
+    if(!o&&!show)return;
+    o=getLab(c.key,c.name,c.pt);
+    if(o.shown!==show){o.shown=show;o.el.style.display=show?'block':'none';}
+    if(o.act!==act){o.act=act;o.el.classList.toggle('act',act);}
+  });
+  dLab.forEach((o,k)=>{if(!present.has(k)){o.mk.remove();dLab.delete(k);}});
+}
+
+/* ============ ВНУТРЕННЕЕ СВЕЧЕНИЕ АКТИВНОГО РАЙОНА (canvas: обрезка по контуру → без «шипов» на углах) ============ */
+let activeRings=[],dgCv=null,dgMapRef=null;
+function ensureGlow(){
+  if(!map||dgMapRef===map)return;
+  if(dgCv&&dgCv.parentNode)dgCv.parentNode.removeChild(dgCv);
+  dgCv=document.createElement('canvas');
+  dgCv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
+  const cont=map.getCanvasContainer();cont.insertBefore(dgCv,map.getCanvas().nextSibling);
+  dgMapRef=map;
+  map.on('render',drawGlow);
+}
+function clipConvex(subject,clip){
+  let area=0;for(let i=0;i<clip.length;i++){const a=clip[i],b=clip[(i+1)%clip.length];area+=a[0]*b[1]-b[0]*a[1];}
+  const sg=area>=0?1:-1;
+  let out=subject.slice(0,-1);
+  for(let i=0;i<clip.length&&out.length;i++){
+    const A=clip[i],B=clip[(i+1)%clip.length];
+    const inside=p=>sg*((B[0]-A[0])*(p[1]-A[1])-(B[1]-A[1])*(p[0]-A[0]))>=0;
+    const inter=(p,q)=>{const x1=p[0],y1=p[1],x2=q[0],y2=q[1],x3=A[0],y3=A[1],x4=B[0],y4=B[1];
+      const d=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4)||1e-14,tt=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/d;
+      return [x1+tt*(x2-x1),y1+tt*(y2-y1)];};
+    const inp=out;out=[];
+    for(let k=0;k<inp.length;k++){
+      const cur=inp[k],prev=inp[(k+inp.length-1)%inp.length],ci=inside(cur),pi=inside(prev);
+      if(ci){if(!pi)out.push(inter(prev,cur));out.push(cur);}else if(pi)out.push(inter(prev,cur));
+    }
+  }
+  return out;
+}
+/* Видимая часть земли (с запасом за краями экрана). Район обрезается по ней ДО проекции на экран:
+   при наклоне камеры точки за плоскостью камеры иначе проецируются «зеркально» и дают глюки. */
+function viewQuad(){
+  const cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,pit=map.getPitch();
+  const mx=pit>50?.15:.4,mt=pit>50?0:.18,mb=pit>50?.15:.4;
+  const pts=[[-mx*W,-mt*H],[W*(1+mx),-mt*H],[W*(1+mx),H*(1+mb)],[-mx*W,H*(1+mb)]];
+  const q=[];
+  for(const p of pts){const l=map.unproject(p);if(!l||!isFinite(l.lng)||!isFinite(l.lat))return null;q.push([l.lng,l.lat]);}
+  return q;
+}
+function drawGlow(){
+  if(!dgCv||!map)return;
+  const cvs=map.getCanvas(),W=cvs.clientWidth,H=cvs.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+  const pw=Math.round(W*dpr),ph=Math.round(H*dpr);
+  if(dgCv.width!==pw||dgCv.height!==ph){dgCv.width=pw;dgCv.height=ph;}
+  const c=dgCv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  if(!activeRings.length)return;
+  const quad=viewQuad();if(!quad)return;
+  const z=map.getZoom(),k=clamp(.6+(z-12)*.17,.5,1.5);
+  const night=S.st.night,rgb=night?'63,193,255':'31,95,224',edge=night?'rgb(160,228,255)':'rgb(31,95,224)';
+  activeRings.forEach(ring=>{
+    const cl=clipConvex(ring,quad);if(cl.length<3)return;
+    const p=new Path2D();let ok=0;
+    for(let i=0;i<cl.length;i++){
+      const s=map.project(cl[i]);if(!isFinite(s.x)||!isFinite(s.y))continue;
+      if(ok++===0)p.moveTo(s.x,s.y);else p.lineTo(s.x,s.y);
+    }
+    if(ok<3)return;
+    p.closePath();
+    /* настоящее гауссово внутреннее свечение: тень от «внешней» области, обрезанная по району */
+    c.save();c.clip(p);
+    const outside=new Path2D();outside.rect(-W,-H,W*3,H*3);outside.addPath(p);
+    c.shadowColor='rgba('+rgb+','+(night?'1':'.9')+')';
+    c.shadowBlur=38*k*dpr;c.shadowOffsetX=0;c.shadowOffsetY=0;
+    c.fillStyle='#000';c.fill(outside,'evenodd');
+    c.restore();
+    /* тонкая внутренняя кайма + яркий контур с лёгким ореолом */
+    c.save();c.clip(p);c.lineJoin='round';
+    c.strokeStyle='rgba('+rgb+','+(night?.35:.25)+')';c.lineWidth=k*8;c.stroke(p);
+    c.restore();
+    c.save();c.lineJoin='round';c.lineCap='round';
+    c.shadowColor='rgba('+rgb+',.9)';c.shadowBlur=8*k*dpr;
+    c.strokeStyle=edge;c.lineWidth=Math.max(1.5,2.3*k);c.stroke(p);
+    c.restore();
+  });
+}
+
 function detectDistrict(lat,lng){
+  /* пока игрок всё ещё внутри текущего района — остаёмся в нём (нет дрожания на перекрытиях и у границы) */
+  if(currentDistrictName){
+    for(const f of DISTRICT_GEO.features){
+      if(f.properties.name===currentDistrictName&&pointInPoly(lng,lat,f.geometry.coordinates[0]))return currentDistrictName;
+    }
+  }
   let ring=null;
   for(const f of DISTRICT_GEO.features){
     const r=f.geometry.coordinates[0];
-    if(pointInPoly(lng,lat,r)){ring=r;break;}
+    if(pointInPoly(lng,lat,r)){if(f.properties.name)return f.properties.name;ring=r;break;}
   }
   const kx=Math.cos(lat*Math.PI/180);
   let best=null,bd=Infinity;
@@ -944,6 +1215,7 @@ function detectDistrict(lat,lng){
   }
   return best||'Москва';
 }
+loadDistrictCache();
 let currentDistrictName='Измайлово';
 let districtReady=false;
 function updateDistrictLayer(){
@@ -975,31 +1247,10 @@ function updateDistrictLayer(){
       paint:{'line-color':S.st.night?'#3fc1ff':'#1f5fe0','line-opacity':S.st.night?.3:.45,
         'line-width':['interpolate',['linear'],['zoom'],10,.6,13,1.1,16,1.8]}});
   }
-  if(!map.getSource('district-labels')){
-    map.addSource('district-labels',{type:'geojson',data:DISTRICT_LABEL_GEO});
-    const L={
-      'text-field':['get','name'],
-      'text-font':['Noto Sans Regular'],
-      'text-size':['interpolate',['linear'],['zoom'],10,9,12,10.5,14,12,16,13],
-      'text-letter-spacing':.14,
-      'text-transform':'uppercase',
-      'text-max-width':9,
-      'text-padding':4,
-      'text-anchor':'center',
-      'text-justify':'center'
-    };
-    map.addLayer({id:'district-labels-base',type:'symbol',source:'district-labels',minzoom:9,
-      layout:Object.assign({},L,{'text-allow-overlap':false,'text-ignore-placement':false}),
-      paint:{'text-color':S.st.night?'#8ea6dd':'#5a6187',
-        'text-opacity':labelOpacityExpr(),
-        'text-halo-color':S.st.night?'#071426':'#f4efe2','text-halo-width':1.4,'text-halo-blur':.4}});
-    map.addLayer({id:'district-label-active',type:'symbol',source:'district-labels',minzoom:9,
-      layout:Object.assign({},L,{'text-allow-overlap':true,'text-ignore-placement':true}),
-      paint:{'text-color':S.st.night?'#3fc1ff':'#1f5fe0',
-        'text-opacity':['interpolate',['linear'],['zoom'],10,.9,15,.95,16.5,.3],
-        'text-halo-color':S.st.night?'#071426':'#f4efe2','text-halo-width':1.6,'text-halo-blur':.3}});
-  }
-  if(map.getLayer('district-label-active'))map.setFilter('district-label-active',['==',['get','name'],dName]);
+  activeRings=DISTRICT_GEO.features.filter(f=>f.properties.name===dName).map(f=>f.geometry.coordinates[0]);
+  ensureGlow();drawGlow();
+  layoutLabels();
+  maybeLoadDistricts();
 }
 
 /* ============ ОВЕРЛЕИ ============ */
