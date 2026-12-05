@@ -9,6 +9,11 @@
    "file": "poi/ostankinsky.json",
    "name": "Останкинский",
    "bbox": [37.59, 55.80, 37.65, 55.85]
+  },
+  {
+   "file": "poi/severnoe-izmailovo.json",
+   "name": "Северное Измайлово",
+   "bbox": [37.78, 55.79, 37.84, 55.82] }
   }
  ]
 }
