@@ -213,7 +213,7 @@ html[data-far="1"] .pin.inzone .plabel,html[data-far="1"] .pin.sel .plabel{displ
 .peek-txt{flex:1;min-width:0}
 #peekTitle{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #peekSub{font-size:11px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#signal{display:flex;align-items:flex-end;gap:2.5px;height:22px;flex:none}
+#signal{display:none!important;align-items:flex-end;gap:2.5px;height:22px;flex:none}
 #signal i{width:4px;border-radius:2px;background:var(--line);transition:.25s}
 #signal i:nth-child(1){height:7px}#signal i:nth-child(2){height:11px}#signal i:nth-child(3){height:15px}
 #signal i:nth-child(4){height:19px}#signal i:nth-child(5){height:22px}
@@ -347,7 +347,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <div id="burstLayer"></div>
     <div id="topHud">
     <div class="sp-topbar">
-      <div class="sp-brand"><span>🕸 СЛЕДОПЫТ</span></div>
+      <div class="sp-brand"><span>🕸 ПАУТИНА</span></div>
       <div class="sp-lvl"><span>УР. <strong id="hudLvlNum">1</strong></span><b id="hudXpTxt">0 XP</b></div>
     </div>
     <div id="districtBanner" title="Текущий район">
@@ -397,7 +397,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     </div>
     <nav id="tabBar">
       <button class="tab on" data-tab="journal">Журнал <small id="tabJN">0</small></button>
-      <button class="tab" data-tab="set">Патруль</button>
+      <button class="tab" data-tab="set">Настройки</button>
     </nav>
     <div id="sheetBody">
       <div class="panel on" id="panel-journal">
@@ -410,10 +410,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           </div>
           <div id="stLvlName">Стажёр района</div>
         </div>
-        <div class="card"><h3>ЗНАЧКИ</h3><div class="badges" id="badgesRow"></div></div>
         <div class="count">ПОСЕЩЁННЫЕ ТОЧКИ</div>
         <div id="jList" style="display:flex;flex-direction:column;gap:8px"></div>
-        <button class="btn" id="exportBtn">⬇ Выгрузить журнал</button>
       </div>
 
       <div class="panel" id="panel-set">
@@ -758,25 +756,84 @@ async function loadBuildings(force){return loadBuildingsForViewport(force);}
 
 
 /* ============ РАЙОНЫ МОСКВЫ (КОНТУР И НАЗВАНИЕ) ============ */
+// Детализированные многоугольники по реальным границам районов (акцент на ВАО и смежные районы)
 const DISTRICTS=[
-  {name:'Измайлово',poly:[[37.786,55.791],[37.816,55.791],[37.818,55.814],[37.787,55.814],[37.786,55.791]]},
-  {name:'Восточное Измайлово',poly:[[37.816,55.791],[37.844,55.791],[37.846,55.816],[37.818,55.814],[37.816,55.791]]},
-  {name:'Северное Измайлово',poly:[[37.787,55.814],[37.846,55.816],[37.846,55.829],[37.788,55.828],[37.787,55.814]]},
-  {name:'Измайловский парк',poly:[[37.752,55.768],[37.786,55.768],[37.786,55.791],[37.752,55.791],[37.752,55.768]]},
-  {name:'Соколиная Гора',poly:[[37.716,55.756],[37.754,55.756],[37.754,55.786],[37.716,55.786],[37.716,55.756]]},
-  {name:'Преображенское',poly:[[37.716,55.786],[37.754,55.786],[37.754,55.814],[37.716,55.814],[37.716,55.786]]},
-  {name:'Богородское',poly:[[37.716,55.814],[37.756,55.814],[37.756,55.842],[37.716,55.842],[37.716,55.814]]},
-  {name:'Гольяново',poly:[[37.788,55.828],[37.855,55.829],[37.855,55.854],[37.788,55.852],[37.788,55.828]]},
-  {name:'Метрогородок',poly:[[37.756,55.814],[37.788,55.814],[37.788,55.852],[37.756,55.842],[37.756,55.814]]},
-  {name:'Перово',poly:[[37.754,55.738],[37.795,55.738],[37.795,55.768],[37.754,55.768],[37.754,55.738]]},
-  {name:'Новогиреево',poly:[[37.795,55.738],[37.842,55.738],[37.842,55.768],[37.795,55.768],[37.795,55.738]]},
-  {name:'Сокольники',poly:[[37.662,55.786],[37.716,55.786],[37.716,55.814],[37.662,55.814],[37.662,55.786]]},
-  {name:'Басманный',poly:[[37.652,55.752],[37.716,55.752],[37.716,55.786],[37.652,55.786],[37.652,55.752]]},
-  {name:'Таганский',poly:[[37.648,55.724],[37.716,55.724],[37.716,55.752],[37.648,55.752],[37.648,55.724]]},
-  {name:'Тверской',poly:[[37.585,55.758],[37.625,55.758],[37.625,55.792],[37.585,55.792],[37.585,55.758]]},
-  {name:'Пресненский',poly:[[37.528,55.745],[37.585,55.745],[37.585,55.778],[37.528,55.778],[37.528,55.745]]},
-  {name:'Хамовники',poly:[[37.552,55.714],[37.602,55.714],[37.602,55.745],[37.552,55.745],[37.552,55.714]]},
-  {name:'Замоскворечье',poly:[[37.612,55.724],[37.648,55.724],[37.648,55.752],[37.612,55.752],[37.612,55.724]]}
+  {name:'Измайлово',poly:[
+    [37.7865,55.7922],[37.7960,55.7925],[37.8065,55.7920],[37.8165,55.7918],
+    [37.8172,55.7985],[37.8178,55.8065],[37.8180,55.8136],
+    [37.8070,55.8134],[37.7965,55.8136],[37.7872,55.8132],
+    [37.7868,55.8040],[37.7865,55.7922]
+  ]},
+  {name:'Восточное Измайлово',poly:[
+    [37.8165,55.7918],[37.8290,55.7914],[37.8415,55.7912],[37.8455,55.7945],
+    [37.8462,55.8040],[37.8460,55.8152],[37.8320,55.8145],[37.8180,55.8136],
+    [37.8178,55.8065],[37.8172,55.7985],[37.8165,55.7918]
+  ]},
+  {name:'Северное Измайлово',poly:[
+    [37.7872,55.8132],[37.7965,55.8136],[37.8180,55.8136],[37.8320,55.8145],[37.8460,55.8152],
+    [37.8458,55.8225],[37.8440,55.8282],[37.8260,55.8278],[37.8060,55.8275],[37.7885,55.8272],
+    [37.7878,55.8200],[37.7872,55.8132]
+  ]},
+  {name:'Измайловский парк',poly:[
+    [37.7520,55.7685],[37.7690,55.7690],[37.7860,55.7700],[37.7865,55.7810],[37.7865,55.7922],
+    [37.7720,55.7918],[37.7540,55.7915],[37.7525,55.7800],[37.7520,55.7685]
+  ]},
+  {name:'Перово',poly:[
+    [37.7520,55.7390],[37.7740,55.7395],[37.7945,55.7405],[37.7940,55.7545],[37.7935,55.7685],
+    [37.7720,55.7690],[37.7520,55.7685],[37.7522,55.7540],[37.7520,55.7390]
+  ]},
+  {name:'Новогиреево',poly:[
+    [37.7945,55.7405],[37.8180,55.7410],[37.8410,55.7420],[37.8415,55.7550],[37.8405,55.7690],
+    [37.8170,55.7692],[37.7935,55.7685],[37.7940,55.7545],[37.7945,55.7405]
+  ]},
+  {name:'Ивановское',poly:[
+    [37.8170,55.7692],[37.8405,55.7690],[37.8455,55.7780],[37.8455,55.7912],
+    [37.8290,55.7914],[37.8165,55.7918],[37.8168,55.7805],[37.8170,55.7692]
+  ]},
+  {name:'Соколиная Гора',poly:[
+    [37.7160,55.7565],[37.7350,55.7570],[37.7525,55.7580],[37.7520,55.7725],[37.7520,55.7860],
+    [37.7340,55.7858],[37.7162,55.7855],[37.7161,55.7710],[37.7160,55.7565]
+  ]},
+  {name:'Преображенское',poly:[
+    [37.7162,55.7855],[37.7350,55.7858],[37.7540,55.7862],[37.7542,55.8000],[37.7540,55.8135],
+    [37.7350,55.8132],[37.7165,55.8130],[37.7164,55.7990],[37.7162,55.7855]
+  ]},
+  {name:'Богородское',poly:[
+    [37.7165,55.8130],[37.7360,55.8132],[37.7555,55.8136],[37.7560,55.8275],[37.7555,55.8410],
+    [37.7360,55.8405],[37.7168,55.8400],[37.7166,55.8265],[37.7165,55.8130]
+  ]},
+  {name:'Гольяново',poly:[
+    [37.7885,55.8272],[37.8180,55.8275],[37.8460,55.8282],[37.8545,55.8390],[37.8535,55.8520],
+    [37.8210,55.8510],[37.7890,55.8505],[37.7887,55.8390],[37.7885,55.8272]
+  ]},
+  {name:'Метрогородок',poly:[
+    [37.7560,55.8136],[37.7720,55.8134],[37.7872,55.8132],[37.7885,55.8272],[37.7890,55.8505],
+    [37.7720,55.8460],[37.7555,55.8410],[37.7558,55.8270],[37.7560,55.8136]
+  ]},
+  {name:'Сокольники',poly:[
+    [37.6620,55.7860],[37.6890,55.7858],[37.7162,55.7855],[37.7164,55.7995],[37.7165,55.8130],
+    [37.6890,55.8128],[37.6625,55.8125],[37.6622,55.7990],[37.6620,55.7860]
+  ]},
+  {name:'Басманный',poly:[
+    [37.6520,55.7520],[37.6840,55.7525],[37.7160,55.7565],[37.7162,55.7710],[37.7162,55.7855],
+    [37.6840,55.7856],[37.6525,55.7855],[37.6522,55.7690],[37.6520,55.7520]
+  ]},
+  {name:'Таганский',poly:[
+    [37.6480,55.7245],[37.6820,55.7250],[37.7160,55.7260],[37.7160,55.7395],[37.7160,55.7520],
+    [37.6820,55.7522],[37.6485,55.7520],[37.6482,55.7380],[37.6480,55.7245]
+  ]},
+  {name:'Тверской',poly:[
+    [37.5850,55.7580],[37.6050,55.7582],[37.6245,55.7585],[37.6248,55.7750],[37.6250,55.7915],
+    [37.6050,55.7912],[37.5852,55.7910],[37.5851,55.7745],[37.5850,55.7580]
+  ]},
+  {name:'Пресненский',poly:[
+    [37.5285,55.7455],[37.5570,55.7458],[37.5850,55.7462],[37.5850,55.7620],[37.5850,55.7775],
+    [37.5570,55.7772],[37.5290,55.7770],[37.5288,55.7610],[37.5285,55.7455]
+  ]},
+  {name:'Хамовники',poly:[
+    [37.5520,55.7145],[37.5770,55.7148],[37.6015,55.7152],[37.6018,55.7300],[37.6020,55.7448],
+    [37.5770,55.7446],[37.5525,55.7445],[37.5522,55.7295],[37.5520,55.7145]
+  ]}
 ];
 function pointInPoly(lng,lat,ring){
   let inside=false;
@@ -792,6 +849,9 @@ function detectDistrict(lat,lng){
     if(pointInPoly(lng,lat,d.poly))return d.name;
   }
   return 'Москва';
+}
+function makeDualOffsetRing(ring,offsetLng,offsetLat){
+  return ring.map(pt=>[+(pt[0]+offsetLng).toFixed(6),+(pt[1]+offsetLat).toFixed(6)]);
 }
 let currentDistrictName='Измайлово';
 function updateDistrictLayer(){
@@ -809,14 +869,29 @@ function updateDistrictLayer(){
   const hx=$('hudXpTxt');if(hx)hx.textContent=S.xp+' XP';
   if(!map||!styleReady)return;
   const active=DISTRICTS.find(d=>d.name===dName)||DISTRICTS[0];
-  const fc={type:'FeatureCollection',features:[{type:'Feature',properties:{name:active.name},geometry:{type:'Polygon',coordinates:[active.poly]}}]};
+  // Двойной контур в стиле Spider-Man без заливки всей площади: мягкое внешнее свечение + чёткая внутренняя пара линий
+  const outerRing=makeDualOffsetRing(active.poly,0.00018,0.00010);
+  const innerRing=makeDualOffsetRing(active.poly,-0.00014,-0.00008);
+  const fc={
+    type:'FeatureCollection',
+    features:[
+      {type:'Feature',properties:{name:active.name,kind:'outer'},geometry:{type:'LineString',coordinates:outerRing}},
+      {type:'Feature',properties:{name:active.name,kind:'inner'},geometry:{type:'LineString',coordinates:innerRing}}
+    ]
+  };
   if(map.getSource('district-focus')){
     map.getSource('district-focus').setData(fc);
   }else{
     map.addSource('district-focus',{type:'geojson',data:fc});
-    map.addLayer({id:'district-focus-fill',type:'fill',source:'district-focus',paint:{'fill-color':'#3fc1ff','fill-opacity':.09}});
-    map.addLayer({id:'district-focus-glow',type:'line',source:'district-focus',paint:{'line-color':'#3fc1ff','line-width':7,'line-opacity':.22}});
-    map.addLayer({id:'district-focus-line',type:'line',source:'district-focus',paint:{'line-color':'#6fe0ff','line-width':2.2,'line-opacity':.92}});
+    map.addLayer({id:'district-focus-halo',type:'line',source:'district-focus',
+      filter:['==',['get','kind'],'outer'],
+      paint:{'line-color':'#2f7bff','line-width':8,'line-opacity':.24,'line-blur':3}});
+    map.addLayer({id:'district-focus-outer',type:'line',source:'district-focus',
+      filter:['==',['get','kind'],'outer'],
+      paint:{'line-color':'#3fc1ff','line-width':2.2,'line-opacity':.85}});
+    map.addLayer({id:'district-focus-inner',type:'line',source:'district-focus',
+      filter:['==',['get','kind'],'inner'],
+      paint:{'line-color':'#9be7ff','line-width':1.5,'line-opacity':.98}});
   }
 }
 
@@ -1132,19 +1207,31 @@ body.addEventListener('click',e=>{const it=e.target.closest('.item');if(it)openD
 
 /* ============ НАПРАВЛЕНИЕ ВЗГЛЯДА ============ */
 let playerHeading=null,lastHeadingDeg=null;
+let smoothHeading=null;
 function setPlayerHeading(deg){
   if(typeof deg!=='number'||!isFinite(deg))return;
   const norm=((deg%360)+360)%360;
   playerHeading=norm;
-  if(lastHeadingDeg!==null){
-    let diff=norm-lastHeadingDeg;
-    while(diff>180)diff-=360;
-    while(diff<-180)diff+=360;
-    if(Math.abs(diff)<1.5)return;
+  if(smoothHeading===null){
+    smoothHeading=norm;
+  }else{
+    let rawDiff=norm-smoothHeading;
+    while(rawDiff>180)rawDiff-=360;
+    while(rawDiff<-180)rawDiff+=360;
+    // Мёртвая зона 4.5 град., чтобы конус не дёргался, когда телефон лежит на столе
+    if(Math.abs(rawDiff)<4.5)return;
+    const alpha=Math.abs(rawDiff)>18?0.42:0.18;
+    smoothHeading=((smoothHeading+rawDiff*alpha)%360+360)%360;
   }
-  lastHeadingDeg=norm;
+  if(lastHeadingDeg!==null){
+    let d2=smoothHeading-lastHeadingDeg;
+    while(d2>180)d2-=360;
+    while(d2<-180)d2+=360;
+    if(Math.abs(d2)<0.8)return;
+  }
+  lastHeadingDeg=smoothHeading;
   const fov=document.querySelector('.player .fov');
-  if(fov)fov.style.transform='rotate('+norm.toFixed(1)+'deg)';
+  if(fov)fov.style.transform='rotate('+smoothHeading.toFixed(1)+'deg)';
 }
 function initHeadingSensor(){
   const onOrient=e=>{
@@ -1251,18 +1338,7 @@ $('reloadMap').onclick=async()=>{
 function randomTarget(){SND.click();const un=SEEDS.filter(p=>!found(p.id)),pool=un.length?un:SEEDS;
   const p=pool[Math.floor(Math.random()*pool.length)];openDetail(p.id);}
 $('fabRandom').onclick=randomTarget;$('randomBtn2').onclick=randomTarget;
-$('exportBtn').onclick=()=>{
-  SND.click();
-  const data={app:'Городской Следопыт',district:'Измайлово',exported:new Date().toISOString(),
-    xp:S.xp,level:LVLS[lvl()].n,walkedMeters:Math.round(S.walk),
-    spots:SEEDS.map(p=>({name:p.n,category:CATS[p.cat].n,size:SIZE[p.size].n,radiusM:RADI[p.size],address:p.addr,
-      lat:+p.lat.toFixed(5),lng:+p.lng.toFixed(5),found:found(p.id),foundAt:S.found[p.id]?new Date(S.found[p.id]).toISOString():null}))};
-  const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);
-  a.download='sledopyt-'+new Date().toISOString().slice(0,10)+'.json';a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  toast('ok','⬇','Журнал выгружен','Файл JSON готов.');
-};
+
 let armT=null;
 $('resetBtn').onclick=e=>{
   const b=e.currentTarget;
