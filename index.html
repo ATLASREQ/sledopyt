@@ -476,42 +476,14 @@ const CATS={
   yard:{n:'Дворы',c:'#a883ff',c2:'#3c2380',fg:'#fff',i:'M4 21h16M6 21v-9a6 6 0 0 1 12 0v9M10 21v-8a2 2 0 0 1 4 0v8'}
 };
 const SPIDER='M12 12L5 5M12 12L3 10M12 12L4 16M12 12L7 20M12 12L19 5M12 12L21 10M12 12L20 16M12 12L17 20';
-const SEEDS=[
- {id:'p1',n:'Метро «Первомайская»',cat:'arch',size:'L',lat:55.79402,lng:37.79930,addr:'9-я Парковая ул., вестибюль',
-  fact:'Наземный вестибюль станции открылся в 1961 году, когда Арбатско-Покровская линия дотянулась до Измайлова. До этого поезда ходили до «Измайловской», а дальше пассажиров везли по наземной ветке — редкий для Москвы случай наземного перегона метро.',
-  hint:'Ищи широкий стеклянный портал у развилки бульвара — от него начинается маршрут на север.'},
- {id:'p2',n:'Сиреневый сад',cat:'park',size:'L',lat:55.79950,lng:37.80650,addr:'Сиреневый бульвар',
-  fact:'Сад заложен в 1950-х на основе коллекции селекционера Леонида Колесникова. Десятки сортов сирени, пик цветения — вторая половина мая, и тогда запах слышно за квартал.',
-  hint:'Заходи со стороны бульвара: аллеи расходятся веером от главной площадки.'},
- {id:'p3',n:'Метро «Щёлковская»',cat:'arch',size:'L',lat:55.80930,lng:37.79860,addr:'Щёлковское шоссе, вестибюль',
-  fact:'Конечная Арбатско-Покровской линии с 1963 года. Оформление посвящено героям гражданской войны: керамические панно на пилонах — почти музейная галерея под землёй.',
-  hint:'Ориентир — поток людей и киоски у выхода.'},
- {id:'p4',n:'Щёлковский автовокзал',cat:'arch',size:'L',lat:55.81090,lng:37.80270,addr:'Щёлковское шоссе, 75',
-  fact:'Главный восточный узел междугородних автобусов Москвы. Отсюда уходят рейсы на Владимир, Иваново и дальше — здание живёт круглосуточно и ночью светится как маяк района.',
-  hint:'Иди вдоль шоссе на восток от метро.'},
- {id:'p5',n:'Сталинки Измайловского бульвара',cat:'history',size:'M',lat:55.79620,lng:37.80100,addr:'Измайловский бульвар',
-  fact:'Застройка конца 1940-х — начала 1950-х: тяжёлые карнизы, арки во дворы, лепнина с растительным орнаментом. Классический послевоенный ансамбль, ради которого стоит поднять голову.',
-  hint:'Смотри на арки и наличники верхних этажей — детали читаются с другой стороны улицы.'},
- {id:'p6',n:'Измайловский универмаг',cat:'history',size:'M',lat:55.79350,lng:37.79750,addr:'Первомайская ул., у метро',
-  fact:'Районный универмаг советской эпохи: витрины первого этажа, широкие ступени и вывеска, по которой местные до сих пор назначают встречи.',
-  hint:'Ищи длинные витрины и ступени у выхода из метро.'},
- {id:'p7',n:'Панно на торце дома',cat:'art',size:'S',lat:55.79750,lng:37.80350,addr:'двор за Измайловским бульваром',
-  fact:'Мозаичное панно на торце типовой панели — типичная находка измайловских дворов. Такие вещи не попадают в путеводители: их видно, только если зайти под арку и посмотреть вверх.',
-  hint:'Малый объект: 25 метров. Ищи цветное пятно выше третьего этажа.'},
- {id:'p8',n:'Граффити под аркой',cat:'art',size:'S',lat:55.80100,lng:37.80050,addr:'двор у 9-й Парковой',
-  fact:'Дворовый стрит-арт: рисунок прячется за аркой и с улицы его не видно. Меняется каждые пару сезонов — сегодня один сюжет, через год другой.',
-  hint:'Малый объект: 25 метров. Заходи в арку и осматривай стены слева.'},
- {id:'p9',n:'Тихий палисадник',cat:'yard',size:'S',lat:55.80450,lng:37.80200,addr:'между домами у Сиреневого бульвара',
-  fact:'Карманный палисадник между домами: скамейки, кусты сирени и внезапная тишина в двух шагах от шоссе. Такие места и есть главная добыча следопыта.',
-  hint:'Малый объект: 25 метров. Ищи проход между торцами домов.'}
-];
+let SEEDS=[];   /* точки теперь живут в data/poi/*.json и подгружаются загрузчиком ниже */
 const LVLS=[{x:0,n:'Стажёр района'},{x:150,n:'Наблюдатель'},{x:400,n:'Следопыт'},{x:800,n:'Страж дворов'},{x:1400,n:'Паук-краевед'},{x:2200,n:'Легенда Измайлова'}];
 const BADGES=[
  {id:'first',i:'🕸',n:'Первая находка',d:'зафиксируй первую точку',c:s=>Object.keys(s.found).length>=1},
  {id:'five',i:'⭐',n:'Пять находок',d:'собери 5 точек',c:s=>Object.keys(s.found).length>=5},
- {id:'small',i:'🎯',n:'Точный глаз',d:'все малые объекты',c:s=>SEEDS.filter(p=>p.size==='S').every(p=>s.found[p.id])},
+ {id:'small',i:'🎯',n:'Точный глаз',d:'все малые объекты',c:s=>{const sm=SEEDS.filter(p=>p.size==='S');return sm.length>0&&sm.every(p=>s.found[p.id]);}},
  {id:'walk',i:'👟',n:'Марафонец',d:'пройди 3 км',c:s=>s.walk>=3000},
- {id:'all',i:'🏆',n:'Район зачищен',d:'собери все точки гида',c:s=>SEEDS.every(p=>s.found[p.id])}
+ {id:'all',i:'🏆',n:'Район зачищен',d:'найди все точки одного района',c:s=>anyDistrictCleared(s)}
 ];
 const DEF={sound:true,night:true,sens:1,labels:true,d3:true};
 let S={found:{},xp:0,badges:[],walk:0,seen:false,st:Object.assign({},DEF)};
@@ -522,6 +494,82 @@ const all=()=>SEEDS;
 const byId=id=>SEEDS.find(p=>p.id===id);
 const found=id=>!!S.found[id];
 const radiusOf=p=>Math.round(RADI[p.size]*S.st.sens);
+
+/* ============ ЗАГРУЗКА ТОЧЕК ИНТЕРЕСА (data/index.json → data/poi/*.json) ============ */
+const DATA_BASE='data/';
+let poiIndex=null,poiIndexTry=0,poiVer=0,poiErrShown=false;
+const poiFileState={};
+async function getJson(url,key){
+  try{
+    const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('http');
+    const txt=await r.text(),j=JSON.parse(txt);
+    try{localStorage.setItem(key,txt);}catch(e){}
+    return j;
+  }catch(e){
+    try{const raw=localStorage.getItem(key);if(raw)return JSON.parse(raw);}catch(e2){}  /* офлайн: последняя удачная копия */
+    return null;
+  }
+}
+function normPoi(p){
+  if(!p||typeof p.id!=='string'||!p.n||!isFinite(p.lat)||!isFinite(p.lng))return null;
+  p.lat=+p.lat;p.lng=+p.lng;
+  if(!CATS[p.cat])p.cat='arch';
+  if(!RADI[p.size])p.size='M';
+  p.addr=p.addr||'';p.fact=p.fact||'';p.hint=p.hint||'';
+  return p;
+}
+function addPois(list){
+  const have=new Set(SEEDS.map(p=>p.id));let n=0;
+  list.forEach(raw=>{
+    const p=normPoi(raw);
+    if(!p){console.warn('Следопыт: точка пропущена (нет id/n/lat/lng)',raw);return;}
+    if(have.has(p.id)){console.warn('Следопыт: дубликат id',p.id);return;}
+    have.add(p.id);SEEDS.push(p);n++;
+  });
+  return n;
+}
+function onPoisChanged(){
+  poiVer++;
+  if(!map)return;
+  buildMarkers();renderJournal();sense();updateHUD();
+}
+async function loadPoiFile(f){
+  const j=await getJson(DATA_BASE+f.file,'sledopyt_poi_'+f.file);
+  if(!j)return false;
+  if(addPois(Array.isArray(j)?j:(j.pois||[])))onPoisChanged();
+  return true;
+}
+/* Грузим только файлы рядом с игроком (если у файла в index.json указан bbox [w,s,e,n]); без bbox — всегда */
+async function ensurePoiFiles(){
+  if(!poiIndex){
+    if(Date.now()-poiIndexTry<30000)return;
+    poiIndexTry=Date.now();
+    const j=await getJson(DATA_BASE+'index.json','sledopyt_poi_index');
+    if(!j||!Array.isArray(j.files)){
+      if(!poiErrShown){poiErrShown=true;try{toast('err','⚠️','Нет данных','Не удалось загрузить точки интереса.');}catch(e){}}
+      return;
+    }
+    poiIndex=j.files;
+  }
+  const near=.06;
+  for(const f of poiIndex){
+    const st=poiFileState[f.file];
+    if(st==='done'||st==='loading'||(typeof st==='number'&&Date.now()-st<30000))continue;
+    if(f.bbox&&!(player.lng>f.bbox[0]-near&&player.lng<f.bbox[2]+near&&player.lat>f.bbox[1]-near&&player.lat<f.bbox[3]+near))continue;
+    poiFileState[f.file]='loading';
+    poiFileState[f.file]=(await loadPoiFile(f))?'done':Date.now();
+  }
+}
+/* Принадлежность точки району определяется автоматически по границам (вручную район в данных не пишем) */
+let distVer=0;
+function poiDist(p){if(p._dv!==distVer){p._d=detectDistrict(p.lat,p.lng,true);p._dv=distVer;}return p._d;}
+const poisIn=name=>SEEDS.filter(p=>poiDist(p)===name);
+const poisHere=()=>poisIn(currentDistrictName);
+function districtStats(name){const l=poisIn(name);let f=0;l.forEach(p=>{if(found(p.id))f++;});return {f:f,total:l.length};}
+function anyDistrictCleared(s){
+  const g={};SEEDS.forEach(p=>{const d=poiDist(p);(g[d]=g[d]||[]).push(p);});
+  return Object.keys(g).some(d=>g[d].length>0&&g[d].every(p=>s.found[p.id]));
+}
 
 let AC=null,MG=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=S.st.sound?.5:0;MG.connect(AC.destination);}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC;}
@@ -961,7 +1009,7 @@ function pointInPoly(lng,lat,ring){
 /* ============ НАСТОЯЩИЕ ГРАНИЦЫ РАЙОНОВ (OpenStreetMap, кэшируются на устройстве) ============ */
 const DIST_KEY='sledopyt_dist_v1';
 const remoteD=new Map(),remoteBoxes=[];
-let distBusy=false,distLastC=null;
+let distBusy=false,distLastC=null,distQuiet=false;
 function simplifyDP(pts,tol){
   if(pts.length<5)return pts;
   const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
@@ -1019,8 +1067,8 @@ function rebuildDistrictGeo(){
     return !remoteBoxes.some(bx=>cx>=bx.w&&cx<=bx.e&&cy>=bx.s&&cy<=bx.n);});
   DISTRICT_GEO.features=feats.concat(keep);
   if(map&&styleReady&&map.getSource('districts-real'))map.getSource('districts-real').setData(DISTRICT_GEO);
-  _dlCache=new WeakMap();
-  updateDistrictLayer();
+  _dlCache=new WeakMap();distVer++;
+  distQuiet=true;try{updateDistrictLayer();}finally{distQuiet=false;}
 }
 function applyRemoteDistricts(feats,box){
   feats.forEach(f=>remoteD.set(f.properties.rid,f));
@@ -1187,9 +1235,9 @@ function drawGlow(){
   });
 }
 
-function detectDistrict(lat,lng){
+function detectDistrict(lat,lng,noSticky){
   /* пока игрок всё ещё внутри текущего района — остаёмся в нём (нет дрожания на перекрытиях и у границы) */
-  if(currentDistrictName){
+  if(!noSticky&&currentDistrictName){
     for(const f of DISTRICT_GEO.features){
       if(f.properties.name===currentDistrictName&&pointInPoly(lng,lat,f.geometry.coordinates[0]))return currentDistrictName;
     }
@@ -1222,13 +1270,14 @@ function updateDistrictLayer(){
   /* Район всегда определяется по фактическому положению игрока (GPS / тест-маркер), а не по камере */
   const probeLat=player.lat,probeLng=player.lng;
   const dName=detectDistrict(probeLat,probeLng);
-  const crossed=districtReady&&dName!==currentDistrictName;
+  const crossed=districtReady&&!distQuiet&&dName!==currentDistrictName;
   currentDistrictName=dName;
   const dn=$('districtName');if(dn)dn.textContent=dName;
   const dp=$('districtProg');
   if(dp){
-    const f=Object.keys(S.found).filter(byId).length;
-    dp.textContent=Math.round((f/Math.max(1,SEEDS.length))*100)+'%';
+    const st=districtStats(dName);   /* прогресс именно ЭТОГО района */
+    dp.textContent=st.total?Math.round(st.f/st.total*100)+'%':'—';
+    dp.title=st.total?('Найдено '+st.f+' из '+st.total):'В этом районе пока нет точек';
   }
   const hl=$('hudLvlNum');if(hl)hl.textContent=String(lvl()+1);
   const hx=$('hudXpTxt');if(hx)hx.textContent=S.xp+' XP';
@@ -1239,6 +1288,7 @@ function updateDistrictLayer(){
     SND.tick();vib(25);
   }
   districtReady=true;
+  ensurePoiFiles();
   if(!map||!styleReady)return;
   if(!map.getSource('districts-real')){
     map.addSource('districts-real',{type:'geojson',data:DISTRICT_GEO});
@@ -1293,13 +1343,17 @@ function pinHTML(p){const c=CATS[p.cat];
     '<span class="halo"></span><svg viewBox="0 0 24 24" stroke="'+c.fg+'"><path d="'+c.i+'"/></svg>'+
     '<span class="chk"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12l6 6L20 5"/></svg></span>'+
     '<span class="plabel">'+esc(p.n)+'</span></div>';}
+let markersKey='';
+/* На карте — только точки ТЕКУЩЕГО района (маркеры создаются лишь для них) */
 function buildMarkers(){
+  if(!map)return;
   Object.keys(markers).forEach(id=>{markers[id].remove();delete markers[id];});
-  SEEDS.forEach(p=>{
+  poisHere().forEach(p=>{
     const el=document.createElement('div');el.className='mk-wrap';el.innerHTML=pinHTML(p);
     el.addEventListener('click',ev=>{ev.stopPropagation();ev.preventDefault();SND.click();openDetail(p.id);});
     markers[p.id]=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([p.lng,p.lat]).addTo(map);
   });
+  markersKey=currentDistrictName+'|'+poiVer+'|'+distVer;
   refreshPins();
 }
 function refreshPins(){
@@ -1322,8 +1376,11 @@ function focusPlayer(){if(map)map.flyTo({center:[player.lng,player.lat],zoom:Mat
 /* ============ ЧУТЬЁ ============ */
 let sensing=false,zonePlace=null,nearest=null,lastZonePing=0,lastTick=0;
 function sense(){
+  /* район игрока актуализируем ДО поиска точек */
+  if(detectDistrict(player.lat,player.lng)!==currentDistrictName)updateDistrictLayer();
+  if(map&&markersKey!==currentDistrictName+'|'+poiVer+'|'+distVer)buildMarkers();
   let any=false,zone=null,zd=1e9,near=null,nd=1e9;
-  SEEDS.forEach(p=>{
+  poisHere().forEach(p=>{
     if(found(p.id))return;
     const d=dist(p),r=radiusOf(p);
     if(d<nd){nd=d;near=p;}
@@ -1448,12 +1505,13 @@ function renderJournal(){
 }
 function updateHUD(){
   updateDistrictLayer();
-  const f=Object.keys(S.found).filter(byId).length;
-  $('ringTxt').textContent=f+'/'+SEEDS.length;
-  $('ringFg').style.strokeDashoffset=113*(1-f/SEEDS.length);
+  const dst=districtStats(currentDistrictName),f=dst.f;
+  $('ringTxt').textContent=dst.total?f+'/'+dst.total:'—';
+  $('ringFg').style.strokeDashoffset=113*(1-(dst.total?f/dst.total:0));
   if(zonePlace){$('peekTitle').textContent=zonePlace.n;$('peekSub').textContent='В зоне · '+fmtD(dist(zonePlace))+' из '+radiusOf(zonePlace)+' м';}
   else if(nearest){$('peekTitle').textContent=nearest.n;$('peekSub').textContent=fmtD(dist(nearest))+' · радиус '+radiusOf(nearest)+' м';}
-  else{$('peekTitle').textContent='Район зачищен! 🏆';$('peekSub').textContent='Все точки в журнале';}
+  else if(!dst.total){$('peekTitle').textContent='В этом районе пока нет точек';$('peekSub').textContent='Загляни в соседний район';}
+  else{$('peekTitle').textContent='Район зачищен! 🏆';$('peekSub').textContent='Все точки района в журнале';}
 }
 
 /* ============ ШТОРКА ============ */
@@ -1527,7 +1585,7 @@ function openDetail(id){
 }
 function renderDetail(p){
   const c=CATS[p.cat],f=found(p.id),d=dist(p),r=radiusOf(p);
-  $('detailBody').innerHTML='<div class="dart">'+art(p)+'<span class="dcase">ДЕЛО №'+String(SEEDS.indexOf(p)+1).padStart(2,'0')+'</span></div>'+
+  $('detailBody').innerHTML='<div class="dart">'+art(p)+'<span class="dcase">ДЕЛО №'+String(poisIn(poiDist(p)).indexOf(p)+1).padStart(2,'0')+'</span></div>'+
   '<div class="dbody"><div class="dchips"><span class="dchip" style="--dc:'+c.c+';--dfg:'+c.fg+'">'+c.n+'</span>'+
   '<span class="dchip size" style="color:'+(p.size==='L'?'#3fc1ff':p.size==='M'?'#ffb62e':'#ff4d9d')+'">'+SIZE[p.size].n+' · '+r+' м</span>'+
   '<span class="dchip ghost">'+SIZE[p.size].xp+' XP</span></div>'+
@@ -1680,7 +1738,8 @@ $('reloadMap').onclick=async()=>{
   map.setStyle(baseStyle(provider),{diff:false});
   map.once('style.load',()=>{styleReady=true;setupOverlays();applyBasePaint();refreshPins();drawZone();updateAcc();syncTilt();loadBuildings(true);});
 };
-function randomTarget(){SND.click();const un=SEEDS.filter(p=>!found(p.id)),pool=un.length?un:SEEDS;
+function randomTarget(){SND.click();const here=poisHere();if(!here.length){toast('sense','🧭','Здесь пока пусто','В этом районе ещё нет точек.');return;}
+  const un=here.filter(p=>!found(p.id)),pool=un.length?un:here;
   const p=pool[Math.floor(Math.random()*pool.length)];openDetail(p.id);}
 $('fabRandom').onclick=randomTarget;$('randomBtn2').onclick=randomTarget;
 
@@ -1711,6 +1770,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){window.a
 
 /* ============ СТАРТ ============ */
 function boot(){
+  ensurePoiFiles();
   document.documentElement.dataset.theme=S.st.night?'night':'day';
   document.documentElement.dataset.labels=S.st.labels?'1':'0';
   $('themeTgl').setAttribute('aria-pressed',S.st.night);
