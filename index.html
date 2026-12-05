@@ -454,7 +454,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 (function(){
 function $(id){return document.getElementById(id);}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtD=m=>m<1000?Math.round(m)+' м':(m/1000).toFixed(m<10000?2:1)+' км';
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p);}catch(e){}};
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault();});
@@ -610,7 +610,7 @@ const SRC=[
   {k:'op',u:'https://overpass.private.coffee/api/interpreter?data='},
   {k:'osm',u:'https://api.openstreetmap.org/api/0.6/map.json?bbox='}
 ];
-const bldStore=new Map();
+const bldStore=new Map(); // wayId -> Feature
 const loadedCells=new Set();
 let bldFetchT=null,bldBusy=false,bldAnnounced=false;
 
@@ -685,6 +685,7 @@ function ensureBuildingLayers(){
     map.addSource('bld',{type:'geojson',data:fc});
   }
   const before=map.getLayer('zone-fill')?'zone-fill':undefined;
+  // Плавное исчезновение при отдалении (smooth fade с 15.6 до 13.8), 2D-дома приглушены в ~4 раза
   const fade2d=['interpolate',['linear'],['zoom'],13.4,0,14.5,.21,15.5,.25];
   const fade3d=['interpolate',['linear'],['zoom'],14.2,0,15.4,.94];
   const height3d=['interpolate',['linear'],['zoom'],14.2,0,15.2,['get','h']];
