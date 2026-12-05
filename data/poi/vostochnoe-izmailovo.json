@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "files": [
+  {
+   "file": "poi/izmailovo.json",
+   "name": "Измайлово (Первомайская — Щёлковская)"
+  },
+  {
+   "file": "poi/ostankinsky.json",
+   "name": "Останкинский",
+   "bbox": [37.59, 55.80, 37.65, 55.85]
+  }
+ ]
+}
